@@ -1,67 +1,154 @@
 /* ==========================================================================
-   GEODESIA — DESIGN TOKENS  (v1.0, permanent brand system)
+   ALETHEVIS — DESIGN TOKENS  (v2.0, permanent brand system)
    --------------------------------------------------------------------------
-   Identity direction: "Survey Instrument, not SaaS".
-   A cartographic palette built from basalt ink, survey paper and one
-   deliberate signal colour (vermilion). No gradients, no glass, no glow.
+   Identity direction: "Precision-instrument minimalism".
+   Dark slate ground, muted off-white text, one brass instrument accent and a
+   restrained patina/steel data colour. Clean geometry, hairline rules, zero
+   gradients, zero glow, no purple, no neon.
+
+   Theme contract:
+     - DARK is the default brand presentation (`:root`, plus an explicit
+       [data-theme="dark"] hook for the toggle).
+     - LIGHT is an alternative survey-paper theme (`[data-theme="light"]`).
+   The bootstrap in BaseLayout.astro writes data-theme before first paint.
 
    Layers:
      1. Primitives  (raw scale values — never used directly in components)
-     2. Semantic    (themes: light [paper] / dark [basalt])
+     2. Semantic    (themes: dark [default] / light)
      3. Structure   (type scale, space, radii, elevation, motion, z-index)
+
+   This is the ONLY CSS file allowed to hold raw hex values.
    ========================================================================== */
 
 /* --------------------------------------------------------------------------
    1. PRIMITIVES
    -------------------------------------------------------------------------- */
 :root {
-  /* Ink — basalt black with a green-grey cast (never pure #000) */
-  --ink-950: #0b0f0e;
-  --ink-900: #0e1413;
-  --ink-800: #141c1a;
-  --ink-700: #1c2623;
-  --ink-600: #26322e;
-  --ink-500: #35443f;
-  --ink-400: #4b5c55;
-  --ink-300: #68796f;
-  --ink-200: #8b998f;
-  --ink-100: #b6c0b8;
+  /* Ink — slate blue-black (never pure #000) */
+  --ink-950: #070e1b;
+  --ink-900: #0b1426;
+  --ink-800: #131e35;
+  --ink-700: #1b2842;
+  --ink-600: #24334f;
+  --ink-500: #34445f;
+  --ink-400: #4e5c74;
+  --ink-300: #5e6a7e;
+  --ink-200: #8a94a6;
+  --ink-100: #c2c7cf;
 
-  /* Paper — warm survey stock, not clinical white */
-  --paper-50: #fbfaf6;
-  --paper-100: #f6f3ec;
-  --paper-200: #efebe0;
-  --paper-300: #e5e0d2;
-  --paper-400: #d6d0be;
-  --paper-500: #c2bba6;
+  /* Paper — muted off-white stock, not clinical white */
+  --paper-50: #f7f4ec;
+  --paper-100: #f1ece0;
+  --paper-200: #e7e1d3;
+  --paper-300: #d9d2c1;
+  --paper-400: #c6bda9;
+  --paper-500: #a79e88;
 
-  /* Signal — vermilion. The single loud colour in the system. */
-  --signal-700: #8f2f10;
-  --signal-600: #a93a15;
-  --signal-500: #c0451e;
-  --signal-400: #d4592f;
-  --signal-300: #e8835f;
-  --signal-100: #f7e2d9;
+  /* Signal — brass. The single instrument accent (legacy token name kept). */
+  --signal-700: #6a521f;
+  --signal-600: #7a5f26;
+  --signal-500: #b08d3f;
+  --signal-400: #c4a25f;
+  --signal-300: #d6bc8c;
+  --signal-100: #efe3c8;
 
-  /* Verdigris — oxidised copper, secondary scientific accent */
-  --verdigris-700: #1d4a46;
-  --verdigris-600: #245c56;
-  --verdigris-500: #2e6f68;
-  --verdigris-300: #7fa9a3;
+  /* Copper — muted, reserved for errors and destructive states */
+  --copper-700: #7e3d22;
+  --copper-600: #9a4a28;
+  --copper-500: #ce7b52;
+  --copper-300: #dea184;
+  --copper-100: #f0ded4;
+
+  /* Verdigris — restrained patina, secondary scientific accent / data colour */
+  --verdigris-700: #2c4f4b;
+  --verdigris-600: #3b6b66;
+  --verdigris-500: #4c837c;
+  --verdigris-300: #86afa8;
+  --verdigris-200: #9cc3bc;
   --verdigris-100: #dce9e6;
 
-  /* Ochre — third accent, reserved for elevation / contour data */
-  --ochre-700: #7d5310;
-  --ochre-600: #9a6814;
-  --ochre-500: #b47b1a;
-  --ochre-300: #d9b26a;
-  --ochre-100: #f3e7cd;
+  /* Ochre — muted amber, reserved for elevation / contour data */
+  --ochre-700: #6e541c;
+  --ochre-600: #87682a;
+  --ochre-500: #a8853c;
+  --ochre-300: #d0b579;
+  --ochre-100: #efe3c8;
+
+  /* Steel — cool neutral data ink, the patina's quieter partner */
+  --steel-700: #34506b;
+  --steel-600: #40607e;
+  --steel-500: #557691;
+  --steel-300: #8aa6bc;
+  --steel-100: #dce4eb;
 }
 
 /* --------------------------------------------------------------------------
-   2. SEMANTIC — LIGHT (default: "survey paper")
+   2. SEMANTIC — DARK (default: "instrument slate")
    -------------------------------------------------------------------------- */
 :root,
+:root[data-theme="dark"] {
+  color-scheme: dark;
+
+  /* surfaces */
+  --bg: var(--ink-900);
+  --bg-raised: var(--ink-800);
+  --bg-sunken: var(--ink-950);
+  --bg-inverse: var(--paper-100);
+  --bg-workspace: var(--ink-950); /* panel behind instruments */
+  --bg-map: #0a1322;
+  --bg-selection: rgba(176, 141, 63, 0.18);
+
+  /* text */
+  --fg: #e8e4d9;
+  --fg-strong: #f7f4ec;
+  --fg-soft: #c2c7cf;
+  --fg-muted: #a6afbe;
+  --fg-faint: #7e8ca3;
+  --fg-inverse: var(--ink-900);
+
+  /* lines — slate-tinted hairlines, never warm grey */
+  --line: #26344f;
+  --line-soft: #1e2a43;
+  --line-strong: #52678c;
+  --line-inverse: var(--ink-200);
+
+  /* interactive — brass on slate, slate ink on brass */
+  --accent: var(--signal-500);
+  --accent-hover: var(--signal-400);
+  --accent-press: var(--signal-300);
+  --accent-fg: #0b1426;
+  --accent-soft: rgba(176, 141, 63, 0.16);
+  --link: var(--verdigris-200);
+  --link-hover: #c2dcd6;
+  --focus: var(--signal-400);
+
+  /* data / status */
+  --data-primary: #a9bccb;
+  --data-secondary: #82a9a2;
+  --data-grid: rgba(232, 228, 217, 0.1);
+  --data-axis: rgba(232, 228, 217, 0.38);
+  --ok: #8fb8a0;
+  --warn: #cba95e;
+  --err: var(--copper-500);
+  --ok-soft: rgba(143, 184, 160, 0.14);
+  --warn-soft: rgba(203, 169, 94, 0.14);
+  --err-soft: rgba(206, 123, 82, 0.16);
+
+  /* shadows: hairline engineering, not floaty — no glow */
+  --shadow-0: none;
+  --shadow-1: 0 1px 0 rgba(0, 0, 0, 0.4);
+  --shadow-2: 0 1px 2px rgba(0, 0, 0, 0.5), 0 1px 0 rgba(0, 0, 0, 0.3);
+  --shadow-3: 0 10px 24px -16px rgba(0, 0, 0, 0.8);
+
+  /* cartographic texture (contour hairlines) */
+  --contour-ink: rgba(232, 228, 217, 0.05);
+  --grid-ink: rgba(232, 228, 217, 0.045);
+  --scan-ink: rgba(232, 228, 217, 0.025);
+}
+
+/* --------------------------------------------------------------------------
+   2b. SEMANTIC — LIGHT (alternative: "survey paper")
+   -------------------------------------------------------------------------- */
 :root[data-theme="light"] {
   color-scheme: light;
 
@@ -70,8 +157,8 @@
   --bg-raised: var(--paper-50);
   --bg-sunken: var(--paper-200);
   --bg-inverse: var(--ink-900);
-  --bg-workspace: var(--paper-200); /* panel behind instruments */
-  --bg-map: #eae5d9;
+  --bg-workspace: var(--paper-200);
+  --bg-map: #e3ddce;
   --bg-selection: var(--signal-100);
 
   /* text */
@@ -88,94 +175,38 @@
   --line-strong: var(--ink-200);
   --line-inverse: var(--ink-600);
 
-  /* interactive */
-  --accent: var(--signal-500);
-  --accent-hover: var(--signal-600);
-  --accent-press: var(--signal-700);
-  --accent-fg: #fffaf6;
+  /* interactive — same brass hue, deepened so it stays AA on paper */
+  --accent: var(--signal-600);
+  --accent-hover: var(--signal-700);
+  --accent-press: #5a4519;
+  --accent-fg: var(--paper-50);
   --accent-soft: var(--signal-100);
-  --link: var(--verdigris-600);
-  --link-hover: var(--verdigris-700);
-  --focus: var(--signal-500);
+  --link: var(--steel-700);
+  --link-hover: var(--ink-600);
+  --focus: var(--signal-600);
 
   /* data / status */
-  --data-primary: var(--verdigris-600);
-  --data-secondary: var(--ochre-500);
-  --data-grid: rgba(11, 15, 14, 0.09);
-  --data-axis: rgba(11, 15, 14, 0.34);
-  --ok: #2f6b3c;
-  --warn: var(--ochre-600);
-  --err: var(--signal-600);
-  --ok-soft: #e2ecdf;
-  --warn-soft: var(--ochre-100);
-  --err-soft: var(--signal-100);
+  --data-primary: var(--steel-700);
+  --data-secondary: var(--verdigris-600);
+  --data-grid: rgba(11, 20, 38, 0.09);
+  --data-axis: rgba(11, 20, 38, 0.34);
+  --ok: #35634a;
+  --warn: var(--ochre-700);
+  --err: var(--copper-600);
+  --ok-soft: #dde8dc;
+  --warn-soft: var(--signal-100);
+  --err-soft: var(--copper-100);
 
   /* shadows: hairline engineering, not floaty */
   --shadow-0: none;
-  --shadow-1: 0 1px 0 rgba(11, 15, 14, 0.06);
-  --shadow-2: 0 1px 2px rgba(11, 15, 14, 0.08), 0 1px 0 rgba(11, 15, 14, 0.04);
-  --shadow-3: 0 6px 18px -12px rgba(11, 15, 14, 0.35);
+  --shadow-1: 0 1px 0 rgba(11, 20, 38, 0.06);
+  --shadow-2: 0 1px 2px rgba(11, 20, 38, 0.08), 0 1px 0 rgba(11, 20, 38, 0.04);
+  --shadow-3: 0 6px 18px -12px rgba(11, 20, 38, 0.35);
 
   /* cartographic texture (contour hairlines) */
-  --contour-ink: rgba(11, 15, 14, 0.055);
-  --grid-ink: rgba(11, 15, 14, 0.045);
-  --scan-ink: rgba(11, 15, 14, 0.03);
-}
-
-/* --------------------------------------------------------------------------
-   2b. SEMANTIC — DARK ("basalt")
-   -------------------------------------------------------------------------- */
-:root[data-theme="dark"] {
-  color-scheme: dark;
-
-  --bg: var(--ink-900);
-  --bg-raised: var(--ink-800);
-  --bg-sunken: var(--ink-950);
-  --bg-inverse: var(--paper-100);
-  --bg-workspace: var(--ink-950);
-  --bg-map: #101715;
-  --bg-selection: rgba(208, 89, 47, 0.16);
-
-  --fg: #e9e5d9;
-  --fg-strong: #fbf9f3;
-  --fg-soft: #b9c2b7;
-  --fg-muted: #93a096;
-  --fg-faint: #73806f;
-  --fg-inverse: var(--ink-900);
-
-  --line: #2a3631;
-  --line-soft: #212c28;
-  --line-strong: #47574f;
-  --line-inverse: var(--ink-200);
-
-  --accent: #d4592f;
-  --accent-hover: #e8835f;
-  --accent-press: #f39d7d;
-  --accent-fg: #120a07;
-  --accent-soft: rgba(212, 89, 47, 0.14);
-  --link: #8fbab4;
-  --link-hover: #b3d3ce;
-  --focus: #e8835f;
-
-  --data-primary: #8fbab4;
-  --data-secondary: #d9b26a;
-  --data-grid: rgba(233, 229, 217, 0.1);
-  --data-axis: rgba(233, 229, 217, 0.38);
-  --ok: #8fbf95;
-  --warn: #d9b26a;
-  --err: #e8835f;
-  --ok-soft: rgba(143, 191, 149, 0.14);
-  --warn-soft: rgba(217, 178, 106, 0.14);
-  --err-soft: rgba(232, 131, 95, 0.14);
-
-  --shadow-0: none;
-  --shadow-1: 0 1px 0 rgba(0, 0, 0, 0.4);
-  --shadow-2: 0 1px 2px rgba(0, 0, 0, 0.5), 0 1px 0 rgba(0, 0, 0, 0.3);
-  --shadow-3: 0 10px 24px -16px rgba(0, 0, 0, 0.8);
-
-  --contour-ink: rgba(233, 229, 217, 0.05);
-  --grid-ink: rgba(233, 229, 217, 0.045);
-  --scan-ink: rgba(233, 229, 217, 0.025);
+  --contour-ink: rgba(11, 20, 38, 0.055);
+  --grid-ink: rgba(11, 20, 38, 0.045);
+  --scan-ink: rgba(11, 20, 38, 0.03);
 }
 
 /* --------------------------------------------------------------------------

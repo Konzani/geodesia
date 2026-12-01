@@ -1,5 +1,5 @@
 /**
- * GEODESIA — basemap provider-chain health rules.
+ * ALETHEVIS — basemap provider-chain health rules.
  *
  * The pure decision logic behind `MapCanvas`'s automatic tile fallback, kept
  * separate so it can be unit-tested without a DOM or network. `MapCanvas` feeds

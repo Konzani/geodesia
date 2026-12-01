@@ -1,31 +1,31 @@
 /**
- * GEODESIA — SITE + CONTENT SOURCE OF TRUTH
+ * ALETHEVIS — SITE + CONTENT SOURCE OF TRUTH
  * ---------------------------------------------------------------------------
  * Every page, JSON-LD block, sitemap entry and social card reads from here so
  * titles, descriptions and canonical URLs can never drift apart.
  */
 
 export const SITE = {
-  name: 'Geodesia',
-  legalName: 'Geodesia',
-  domain: 'geodesia.online',
-  url: 'https://geodesia.online',
+  name: 'Alethevis',
+  legalName: 'Alethevis',
+  domain: 'alethevis.org',
+  url: 'https://www.alethevis.org',
   locale: 'en',
   lang: 'en',
-  themeColor: '#0E1413',
-  email: 'contact@geodesia.online',
-  tagline: 'Land surveying instruments, computed in your browser.',
+  themeColor: '#0B1426',
+  email: 'contact@alethevis.org',
+  tagline: 'Unconcealed ground truth, computed in the browser.',
   description:
-    'Free client-side land surveying instruments: elevation terrain profiles, polygon area from X/Y or latitude/longitude, and a land area unit converter. No login, no upload, no server — verified geodesic maths on WGS 84.',
+    'The Alethevis hub for three browser-based products: Alethevis Core for land measurement, TerraFact for land suitability and environmental intelligence, and MethodFlow for research-methodology diagrams. Every figure states its method.',
   shortDescription:
-    'Survey-grade elevation profiles, polygon area and land unit conversion — computed entirely in your browser.',
+    'Client-side land measurement, land-suitability intelligence and research-methodology diagrams — every figure states its method.',
   founded: '2024',
-  ogImage: '/og/geodesia-og.png',
+  ogImage: '/og/alethevis-og.png',
   ogImageWidth: 1200,
   ogImageHeight: 630,
-  ogImageAlt:
-    'Geodesia — a graticule and terrain profile mark in basalt ink and vermilion on survey paper',
+  ogImageAlt: 'Alethevis — a brass graticule and terrain mark on dark slate',
   keywords: [
+    'alethevis',
     'land surveying tools',
     'terrain profile generator',
     'elevation profile from coordinates',
@@ -40,6 +40,8 @@ export const SITE = {
     'slope gradient calculator',
     'cadastral area calculator',
     'survey calculator online',
+    'land suitability analysis',
+    'research methodology diagram',
   ],
 } as const;
 
@@ -70,12 +72,12 @@ export const TOOLS: Record<ToolId, ToolDef> = {
     name: 'Terrain Profile',
     shortName: 'Profile',
     eyebrow: 'Instrument 01 · Elevation',
-    metaTitle: 'Terrain Profile Generator — Draw on a Satellite Map | Geodesia',
+    metaTitle: 'Terrain Profile Generator — Elevation Cross-Sections | Alethevis',
     metaDescription:
       'Draw a line on satellite imagery, or switch to Terrain, and get an elevation cross-section with climb, descent, gradient and slope class, in your browser.',
     h1: 'Terrain profile generator for elevation cross-sections',
     lede:
-      'Pick two points on the map, draw a route, or load a survey sheet — Geodesia samples the ground along your line and returns a cross-section with climb, descent, gradient and slope classification. Every figure is traceable to a station in the table.',
+      'Pick two points on the map, draw a route, or load a survey sheet — Alethevis Core samples the ground along your line and returns a cross-section with climb, descent, gradient and slope classification. Every figure is traceable to a station in the table.',
     keywords: [
       'terrain profile generator',
       'elevation cross section tool',
@@ -94,12 +96,12 @@ export const TOOLS: Record<ToolId, ToolDef> = {
     name: 'Polygon Area & Coordinate Engine',
     shortName: 'Area',
     eyebrow: 'Instrument 02 · Area',
-    metaTitle: 'Polygon Area Calculator — Area on a Satellite Map | Geodesia',
+    metaTitle: 'Polygon Area Calculator — UTM, X/Y & Lat/Long | Alethevis',
     metaDescription:
       'Draw or paste a boundary on satellite imagery: grid, geodesic and ground area from UTM, X/Y or lat/long, with closure and per-leg checks, in your browser.',
     h1: 'Parcel area from UTM, local grid or geographic coordinates',
     lede:
-      'Paste the boundary exactly as it came off the instrument — UTM eastings and northings, a local X/Y grid, or WGS 84 latitude and longitude in decimal or DMS — and Geodesia returns the grid, geodesic and ground areas with every leg checked.',
+      'Paste the boundary exactly as it came off the instrument — UTM eastings and northings, a local X/Y grid, or WGS 84 latitude and longitude in decimal or DMS — and Alethevis Core returns the grid, geodesic and ground areas with every leg checked.',
     keywords: [
       'polygon area calculator',
       'UTM area calculator',
@@ -120,7 +122,7 @@ export const TOOLS: Record<ToolId, ToolDef> = {
     name: 'Land Area Unit Converter',
     shortName: 'Converter',
     eyebrow: 'Instrument 03 · Units',
-    metaTitle: 'Land Area Unit Converter — Hectares, Acres, Guntas | Geodesia',
+    metaTitle: 'Land Area Unit Converter — Hectares, Acres, Guntas | Alethevis',
     metaDescription:
       'Convert land area between m², hectares, ares, km², ft², yd², acres, square miles, roods, guntas and decimals — exact factors and every unit at once.',
     h1: 'Land area unit converter for cadastral and agricultural parcels',
@@ -166,14 +168,14 @@ export interface EcosystemApp {
 export const ECOSYSTEM: EcosystemApp[] = [
   {
     id: 'core',
-    name: 'Geodesia Core',
-    host: 'geodesia.online',
-    url: 'https://geodesia.online',
+    name: 'Alethevis Core',
+    host: 'alethevis.org',
+    url: 'https://www.alethevis.org',
     status: 'CORE',
     statusLabel: 'LIVE',
     execution: 'Client-Side Execution',
     description:
-      'The instrument bench you are on: terrain profiles, polygon area from coordinates, and land unit conversion. Deterministic geodesic maths, computed locally, exportable as CSV, JSON or a PDF field report.',
+      'The instrument bench on this site: terrain profiles, polygon area from UTM, local X/Y or WGS 84 coordinates, and land-unit conversion. Deterministic geodesic maths, computed in the browser, exportable as CSV, JSON or a PDF field report.',
     tags: ['Terrain profile', 'Polygon area', 'Unit converter'],
     internal: true,
     cta: 'Open workspace',
@@ -182,28 +184,27 @@ export const ECOSYSTEM: EcosystemApp[] = [
   {
     id: 'landiq',
     name: 'TerraFact',
-    aka: 'Land IQ',
-    host: 'landiq.geodesia.online',
-    url: 'https://landiq.geodesia.online',
+    host: 'terrafact.alethevis.org',
+    url: 'https://terrafact.alethevis.org',
     status: 'BETA',
     statusLabel: 'BETA',
     execution: 'Client-Side Execution',
     description:
-      'AI-assisted crop suitability on browser-local Cloud Optimized GeoTIFFs. Clip a parcel polygon against a COG raster, sample the bands and score the land against a crop profile — the imagery never leaves the machine.',
-    tags: ['COG / GeoTIFF', 'Spatial clipping', 'Crop suitability'],
+      'Land suitability and environmental intelligence engine, part of the LandIQ ecosystem. Clip a parcel against browser-local Cloud-Optimized GeoTIFFs, sample the bands and score the land against a crop profile — the imagery never leaves the machine.',
+    tags: ['Land suitability', 'COG / GeoTIFF', 'Spatial clipping'],
     internal: false,
     cta: 'Open TerraFact',
   },
   {
     id: 'methodflow',
     name: 'MethodFlow',
-    host: 'methodflow.geodesia.online',
-    url: 'https://methodflow.geodesia.online',
+    host: 'methodflow.alethevis.org',
+    url: 'https://methodflow.alethevis.org',
     status: 'LIVE',
     statusLabel: 'LIVE',
     execution: 'Client-Side Execution',
     description:
-      'Thesis-standard research methodology diagrams. Compose the flow, then export a publication-grade LaTeX (TikZ) figure, an editable Word document, or Mermaid source for the appendix.',
+      'Research-methodology diagram architect. Compose the method flow on screen, then export a publication-grade LaTeX (TikZ) figure, an editable Word document, or Mermaid source for an appendix.',
     tags: ['LaTeX / TikZ', 'Word export', 'Mermaid'],
     internal: false,
     cta: 'Open MethodFlow',
@@ -239,7 +240,7 @@ export const ROUTES: Array<{ path: string; priority: number; changefreq: string 
 
 /** Datum + method statements reused in copy and JSON-LD. */
 export const ENGINE = {
-  name: 'Geodesia',
+  name: 'Alethevis',
   datum: 'WGS 84',
   ellipsoid: 'WGS 84 (a = 6 378 137 m, 1/f = 298.257223563)',
   projection: 'UTM — WGS 84 transverse Mercator, zone 1–60, hemisphere-aware, FE 500 000 m, FN 10 000 000 m south, k0 = 0.9996',
@@ -252,12 +253,12 @@ export const ENGINE = {
     'Inverse geodesic on WGS 84 for the ellipsoidal surface; planar distance and grid bearing on projected UTM or X/Y coordinates',
   runtime: 'Browser (client-side; no data leaves the device)',
   basemap:
-    'Three cached raster layers, each with its own ordered fallback chain: Satellite (Esri World Imagery, default, with an optional place and boundary label overlay), Terrain (Thunderforest styling over OpenStreetMap data via the Geodesia edge, then Esri World Topographic, OpenTopoMap and OSM) and Streets (CARTO Voyager, then OSM); tiles are cached at the Geodesia edge where they pass through it and again in the browser by a service worker',
-  exports: ['CSV', 'JSON (schema geodesia.report/v1)', 'PDF field report (pdf-lib)'],
+    'Three cached raster layers, each with its own ordered fallback chain: Satellite (Esri World Imagery, default, with an optional place and boundary label overlay), Terrain (Thunderforest styling over OpenStreetMap data via the Alethevis edge, then Esri World Topographic, OpenTopoMap and OSM) and Streets (CARTO Voyager, then OSM); tiles are cached at the Alethevis edge where they pass through it and again in the browser by a service worker',
+  exports: ['CSV', 'JSON (schema alethevis.report/v1)', 'PDF field report (pdf-lib)'],
 } as const;
 
 /** Human-readable statement of the tool contract shown in footers. */
 export const DISCLAIMER =
-  'Geodesia computes with published geodesic formulae for planning, verification and coursework. It is not a substitute for a licensed surveyor’s adjudicated boundary survey.';
+  'Alethevis Core computes with published geodesic formulae for planning, verification and coursework. It is not a substitute for a licensed surveyor’s adjudicated boundary survey.';
 
 export const COPYRIGHT_YEAR = 2026;

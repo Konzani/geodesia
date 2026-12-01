@@ -1,5 +1,5 @@
 /**
- * Geodesia — geodesy
+ * Alethevis — geodesy
  * ---------------------------------------------------------------------------
  * WGS 84 ellipsoid constants, DMS/DD parsing and formatting, and the
  * ellipsoidal geodesic problems (Karney 2013) via `geographiclib-geodesic`.

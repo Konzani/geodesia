@@ -1,5 +1,5 @@
 /**
- * Geodesia — land-area units
+ * Alethevis — land-area units
  * ---------------------------------------------------------------------------
  * Every supported land-area unit, expressed as an exact (or conventionally
  * exact) conversion factor to square metres.

@@ -1,5 +1,5 @@
 ﻿/* ==========================================================================
-   GEODESIA Ã¢â‚¬â€ MAP SHELL
+   ALETHEVIS — MAP SHELL
    --------------------------------------------------------------------------
    Styles for the map chrome that belongs to `MapCanvas` itself: the basemap
    switcher dock, its hint line, the retry button and the minimum box the map
@@ -8,7 +8,7 @@
    fills its parent.
 
    Imported statically from `MapCanvas.tsx`, so Astro inlines it at build time
-   Ã¢â‚¬â€ no runtime stylesheet request, no preload gap.
+   — no runtime stylesheet request, no preload gap.
    ========================================================================== */
 
 .map-shell {

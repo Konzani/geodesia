@@ -1,16 +1,16 @@
-﻿/**
- * GEODESIA â€” resilient Leaflet wrapper.
+/**
+ * ALETHEVIS — resilient Leaflet wrapper.
  *
  * Leaflet touches `window` the moment it is imported, so its JS is loaded with a
  * dynamic `import()` inside an effect and never at module scope. Its CSS, on the
  * other hand, is imported statically: Astro inlines stylesheets at build time, and
  * a *dynamic* CSS import would emit a `__vitePreload` call for a file the build
- * never writes (that exact bug blanked the map on geodesia.online â€” the preload
+ * never writes (that exact bug blanked the map on alethevis.org — the preload
  * 404'd, the promise rejected and the map fell into its error state). Static CSS
  * imports are compile-time only, so this module stays SSR-safe.
  *
- * Basemaps: three layers (`basemap.ts`) â€” satellite imagery by default, plus
- * terrain and streets â€” each with its own ordered provider chain. The active
+ * Basemaps: three layers (`basemap.ts`) — satellite imagery by default, plus
+ * terrain and streets — each with its own ordered provider chain. The active
  * provider is always named in the status pill, and when a provider keeps failing
  * the next one in that layer's chain is mounted automatically with its own
  * attribution. The map never silently shows an empty grey box, and if Leaflet
@@ -96,8 +96,8 @@ type LeafletTileLayer = import('leaflet').TileLayer;
 /** Milliseconds to wait for a first tile before falling through to the next provider. */
 const PROVIDER_TIMEOUT_MS = 8_000;
 
-const LAYER_STORAGE_KEY = 'geodesia.basemap.layer';
-const LABELS_STORAGE_KEY = 'geodesia.basemap.labels';
+const LAYER_STORAGE_KEY = 'alethevis.basemap.layer';
+const LABELS_STORAGE_KEY = 'alethevis.basemap.labels';
 
 /* ------------------------------------------------------------------ loader */
 
@@ -241,7 +241,7 @@ export function MapCanvas({
       window.localStorage.setItem(LAYER_STORAGE_KEY, layerId);
       window.localStorage.setItem(LABELS_STORAGE_KEY, String(showLabels));
     } catch {
-      /* private mode / storage disabled â€” preference is session-only */
+      /* private mode / storage disabled — preference is session-only */
     }
   }, [layerId, showLabels]);
 
@@ -393,7 +393,11 @@ export function MapCanvas({
             subdomains: provider.subdomains ?? 'abc',
             crossOrigin: true,
             errorTileUrl: TRANSPARENT_TILE,
-            keepBuffer: 2,
+            // Keep a deeper buffer of off-screen tiles and never blank the map
+            // while a zoom animation is in flight: the map should stay backed by
+            // imagery even when the caller re-fits it after every edit.
+            keepBuffer: 6,
+            updateWhenZooming: false,
             updateWhenIdle: false,
           });
           tileLayer.addTo(map);
@@ -538,7 +542,7 @@ export function MapCanvas({
       } catch {
         if (!disposed) {
           failBasemap(
-            'The map library could not be loaded. Use Retry, or enter coordinates â€” tables, exports and uploaded data still work.',
+            'The map library could not be loaded. Use Retry, or enter coordinates — tables, exports and uploaded data still work.',
           );
         }
       }
@@ -747,13 +751,13 @@ export function MapCanvas({
 
   const toggleLabels = () => setShowLabels((value) => !value);
 
-  /** Centre on the user's own device location â€” the fastest way to find a plot. */
+  /** Centre on the user's own device location — the fastest way to find a plot. */
   const locateMe = () => {
     const map = mapRef.current;
     const L = leafletRef.current;
     if (!map || !L || !mapReady) return;
     if (typeof navigator === 'undefined' || !navigator.geolocation) {
-      setLocateNote('This browser cannot share a location â€” zoom the map instead.');
+      setLocateNote('This browser cannot share a location — zoom the map instead.');
       return;
     }
     setLocating(true);
@@ -777,7 +781,7 @@ export function MapCanvas({
       },
       () => {
         setLocating(false);
-        setLocateNote('Location unavailable â€” zoom or search the map instead.');
+        setLocateNote('Location unavailable — zoom or search the map instead.');
       },
       { enableHighAccuracy: true, timeout: 9_000, maximumAge: 60_000 },
     );
@@ -791,12 +795,12 @@ export function MapCanvas({
 
   const basemapText =
     basemap.status === 'loading'
-      ? `Basemap: ${basemap.label} â€” loading tilesâ€¦`
+      ? `Basemap: ${basemap.label} — loading tiles…`
       : basemap.status === 'ok'
         ? `Basemap: ${basemap.label}`
         : basemap.status === 'fallback'
           ? `Fallback basemap: ${basemap.label}`
-          : `Basemap failed: ${basemap.label} â€” coordinate entry still works`;
+          : `Basemap failed: ${basemap.label} — coordinate entry still works`;
 
   return (
     <div
@@ -822,7 +826,7 @@ export function MapCanvas({
       {!mapReady && !failure ? (
         <div className="map-overlay map-overlay--tc">
           <div className="map-hud" aria-live="polite">
-            Loading basemapâ€¦
+            Loading basemap…
           </div>
         </div>
       ) : null}
@@ -875,7 +879,7 @@ export function MapCanvas({
             aria-busy={locating}
             title="Zoom to your device location"
           >
-            {locating ? 'Locatingâ€¦' : 'My location'}
+            {locating ? 'Locating…' : 'My location'}
           </button>
         </div>
         <p className="basemap-hint">{locateNote ?? layer.hint}</p>

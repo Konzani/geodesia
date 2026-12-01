@@ -1,5 +1,5 @@
 /**
- * GEODESIA — instrument icon set.
+ * ALETHEVIS — instrument icon set.
  *
  * A deliberately small, hand-drawn geometric set: 24×24 grid, 1.5px strokes,
  * `currentColor` only, no icon font or dependency. Icons are decorative by

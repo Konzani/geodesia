@@ -1,4 +1,4 @@
-# Geodesia lives at https://geodesia.online - all crawlers welcome.
+# Alethevis lives at https://alethevis.org - all crawlers welcome.
 User-agent: *
 Allow: /
 
@@ -13,4 +13,4 @@ Allow: /
 User-agent: PerplexityBot
 Allow: /
 
-Sitemap: https://geodesia.online/sitemap.xml
+Sitemap: https://www.alethevis.org/sitemap.xml

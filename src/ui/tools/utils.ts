@@ -1,5 +1,5 @@
 /**
- * GEODESIA — instrument UI helpers.
+ * ALETHEVIS — instrument UI helpers.
  *
  * Small, dependency-free utilities shared by the React instruments: class-name
  * composition, clipboard access, token resolution (so Leaflet features are

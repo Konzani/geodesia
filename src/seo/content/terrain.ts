@@ -5,13 +5,13 @@ export const terrainContent: ToolPageContent = {
   eyebrow: 'Instrument 01 · Elevation',
   h1: 'Elevation cross-sections drawn on the map or loaded from a survey sheet',
   lede:
-    'The map is the main working area and opens on satellite imagery, so field boundaries, tracks and plots are visible before you draw. Trace the line you mean to build — or load the levels you already reduced — and Geodesia samples the ground along it and returns a cross-section with climb, descent, gradient and slope class, every figure traceable to a station.',
+    'The map is the main working area and opens on satellite imagery, so field boundaries, tracks and plots are visible before you draw. Trace the line you mean to build — or load the levels you already reduced — and Alethevis Core samples the ground along it and returns a cross-section with climb, descent, gradient and slope class, every figure traceable to a station.',
 
   intro: [
-    'The map is the largest part of the workspace and opens on satellite imagery. Satellite is the default; Terrain and Streets sit a click away in the switcher inside the map, and the Labels control adds place and boundary names over the imagery. At zoom 17–19 the imagery is sharp enough to see plot boundaries, field edges, buildings and tracks, which is what makes drawing a line on it useful rather than decorative. Map tiles are cached — at the Geodesia edge where a layer is served through it, and again in your browser by a service worker — so a second visit to the same area loads quickly.',
+    'The map is the largest part of the workspace and opens on satellite imagery. Satellite is the default; Terrain and Streets sit a click away in the switcher inside the map, and the Labels control adds place and boundary names over the imagery. At zoom 17–19 the imagery is sharp enough to see plot boundaries, field edges, buildings and tracks, which is what makes drawing a line on it useful rather than decorative. Map tiles are cached — at the Alethevis edge where a layer is served through it, and again in your browser by a service worker — so a second visit to the same area loads quickly.',
     'A terrain profile is a one-dimensional reading of a two-dimensional surface. The instrument samples ground elevation at a fixed interval along your line, accumulates the horizontal distance geodesically on the WGS 84 ellipsoid, and differences consecutive elevations to separate climb from descent. The result is a cross-section you can read at a glance and a station table you can audit line by line.',
     'Drawing on the map is the quick path, and it is the one most questions need. Drag one alignment and you can see which line climbs less before a site visit. A drawn route follows the alignment of a pipeline, access track or transmission line, including its bends; a straight two-point line and a multi-vertex route are separate modes for the same sampling engine. Uploading a CSV, TXT or XLSX file is the survey path: your reduced levels are authoritative, and the instrument should not silently replace them with a public elevation surface.',
-    'Distance is the part most profile tools get wrong. Sampling at a constant spacing in degrees gives station intervals that vary with latitude, and a rhumb-line chord is not the line a contractor measures. Geodesia solves the inverse geodesic problem between stations, so the cumulative chainage is the distance on the ellipsoid, and the bearing reported for each leg is the forward azimuth at that station.',
+    'Distance is the part most profile tools get wrong. Sampling at a constant spacing in degrees gives station intervals that vary with latitude, and a rhumb-line chord is not the line a contractor measures. Alethevis solves the inverse geodesic problem between stations, so the cumulative chainage is the distance on the ellipsoid, and the bearing reported for each leg is the forward azimuth at that station.',
   ],
 
   features: [
@@ -84,36 +84,36 @@ export const terrainContent: ToolPageContent = {
     {
       label: 'Tile caching',
       value:
-        'Geodesia edge tile cache where a layer is served through it, plus a browser service-worker cache, so repeat views are fast',
+        'Alethevis edge tile cache where a layer is served through it, plus a browser service-worker cache, so repeat views are fast',
     },
     { label: 'File columns', value: 'chainage + elevation, or latitude + longitude + elevation' },
     { label: 'Distance method', value: 'Inverse geodesic, WGS 84 ellipsoid' },
     { label: 'Sampling', value: 'Fixed spacing along the line, stations capped for legibility' },
-    { label: 'Elevation source', value: 'Supplied in file, or sampled through the Geodesia edge elevation service (Open-Meteo fallback)' },
+    { label: 'Elevation source', value: 'Supplied in file, or sampled through the Alethevis edge elevation service (Open-Meteo fallback)' },
     { label: 'Statistics', value: 'Distance · gain · descent · net · min · max · mean · grade' },
-    { label: 'Exports', value: 'CSV · JSON (geodesia.report/v1) · PDF field report' },
+    { label: 'Exports', value: 'CSV · JSON (alethevis.report/v1) · PDF field report' },
     { label: 'Limits', value: 'Elevation surface resolution, not vegetation or canopy height' },
   ],
 
   faqs: [
     {
       q: 'Where does the elevation come from, and how accurate is it?',
-      a: 'In map mode the elevations come from the Geodesia edge elevation service, which returns a global digital elevation model value at each coordinate and falls back to Open-Meteo if the edge service cannot answer. That is a bare-earth surface at a horizontal resolution of tens of metres, so it will not represent a cutting, a bridge deck or a hedge, and it should not be quoted as survey accuracy. The background map is cartography, not measurement: it opens on satellite imagery (Esri World Imagery), with Terrain and Streets in the switcher inside the map and Labels optionally overlaid on the imagery, and changing the basemap has no effect on the elevations or the profile. In upload mode the elevations are yours, and the statistics are only as good as the levels in the file.',
+      a: 'In map mode the elevations come from the Alethevis edge elevation service, which returns a global digital elevation model value at each coordinate and falls back to Open-Meteo if the edge service cannot answer. That is a bare-earth surface at a horizontal resolution of tens of metres, so it will not represent a cutting, a bridge deck or a hedge, and it should not be quoted as survey accuracy. The background map is cartography, not measurement: it opens on satellite imagery (Esri World Imagery), with Terrain and Streets in the switcher inside the map and Labels optionally overlaid on the imagery, and changing the basemap has no effect on the elevations or the profile. In upload mode the elevations are yours, and the statistics are only as good as the levels in the file.',
     },
     {
-      q: 'Which basemap should I use, and are the tiles cached?',
-      a: 'Satellite is the default because plot boundaries, field edges, fences and tracks are visible on it at zoom 17–19, which is what most route and alignment questions need. Terrain adds shading and contours when you are judging relief; Streets is cleaner for wayfinding and access roads. Labels draws place and boundary names over the imagery and can be switched off when it clutters a plot. Tiles are cached at the Geodesia edge where a layer is served through it, and every tile the map has shown is also kept by a service worker in a bounded cache on your device, so a repeat visit to the same area loads quickly and sends little or no tile traffic. Elevation values themselves are not cached that way and still need a connection.',
+      q: 'Which basemap should be used, and are the tiles cached?',
+      a: 'Satellite is the default because plot boundaries, field edges, fences and tracks are visible on it at zoom 17–19, which is what most route and alignment questions need. Terrain adds shading and contours when you are judging relief; Streets is cleaner for wayfinding and access roads. Labels draws place and boundary names over the imagery and can be switched off when it clutters a plot. Tiles are cached at the Alethevis edge where a layer is served through it, and every tile the map has shown is also kept by a service worker in a bounded cache on your device, so a repeat visit to the same area loads quickly and sends little or no tile traffic. Elevation values themselves are not cached that way and still need a connection.',
     },
     {
       q: 'Why is the line on the map slightly curved?',
       a: 'Because it is a geodesic. Between two points on an ellipsoid the shortest path is not a straight line in latitude/longitude space, and over a few hundred metres the difference is invisible while over tens of kilometres it is not. Chainage follows the geodesic, so the profile and the drawn line agree with each other and with the ground.',
     },
     {
-      q: 'Can I use my own levelled survey instead of the elevation service?',
+      q: 'Can a levelled survey replace the elevation service?',
       a: 'Yes, and for any real design question you should. Upload CSV, TXT or XLSX with a chainage column and an elevation column — reduced levels, spot levels or a level-book extract all work — and the instrument uses only your numbers. No elevation request is made, and the profile is exactly your survey.',
     },
     {
-      q: 'How many stations are sampled, and can I change the spacing?',
+      q: 'How many stations are sampled, and can the spacing be changed?',
       a: 'The sampling interval is fixed by the instrument so that a 200 m section and a 20 km section are both legible, and the number of stations is capped. The station table lists every sample used, so the spacing is visible in the chainage column rather than hidden. For a survey-driven profile the stations are your rows, not resampled points.',
     },
     {
@@ -121,7 +121,7 @@ export const terrainContent: ToolPageContent = {
       a: 'Because a profile that rises and falls again has both climb and descent. Net change is end minus start; gain sums every positive difference and descent sums every negative one. On an out-and-back route the net is zero while the gain and descent figures are large and both correct — which is exactly the distinction that matters for effort, drainage and vehicle performance.',
     },
     {
-      q: 'Can this profile a route with bends, such as a pipeline or access track?',
+      q: 'Can the instrument profile a route with bends, such as a pipeline or access track?',
       a: 'Yes — switch to route mode and add vertices instead of just two endpoints. Each leg is sampled geodesically, chainage accumulates across the vertices, and the bearing column reports the leg azimuth at each station, so the table reads like a set-out schedule rather than a single straight section.',
     },
     {

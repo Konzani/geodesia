@@ -30,7 +30,7 @@ export class ToolChunkBoundary extends Component<ToolChunkBoundaryProps, ToolChu
   componentDidCatch(error: Error, info: ErrorInfo): void {
     if (import.meta.env.DEV) {
       // Dev-only diagnostics; never shipped to production consoles.
-      console.warn(`[Geodesia] ${this.props.label} chunk failed`, error, info.componentStack);
+      console.warn(`[Alethevis] ${this.props.label} chunk failed`, error, info.componentStack);
     }
   }
 

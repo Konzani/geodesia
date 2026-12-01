@@ -1,5 +1,5 @@
 /**
- * Geodesia — display formatting
+ * Alethevis — display formatting
  * ---------------------------------------------------------------------------
  * One place for every user-visible number: grouped integers, fixed decimals,
  * area/length unit suffixes and signed deltas. UI readouts and export files

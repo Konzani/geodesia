@@ -1,5 +1,5 @@
 /**
- * GEODESIA — React UI primitives barrel.
+ * ALETHEVIS — React UI primitives barrel.
  *
  * Instruments import every shared control from here so the component layer and
  * the tools can never drift apart. All props are typed; no `any` in the API.

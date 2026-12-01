@@ -1,18 +1,23 @@
 /**
- * GEODESIA — elevation client (resilient endpoint chain).
+ * ALETHEVIS — elevation client (resilient endpoint chain).
  *
- * Client-side only. Endpoints are tried in order from `basemap.ts`
- * (`ELEVATION_ENDPOINTS`): the Geodesia edge worker first, then Open-Meteo.
- * Requests are batched at the API limit (100 points per call), de-duplicated,
- * cached by rounded coordinate for the session, and retried with backoff across
- * the whole chain. Partial failures are returned as `null` samples so the
- * instrument can interpolate and disclose the gap instead of failing the whole
- * profile.
+ * Client-side only. Two sources, in order:
+ *   1. the terrarium DEM (`dem.ts`, ~30 m, SRTM-derived) read directly from
+ *      tiles and cached in the tab — the primary source;
+ *   2. the JSON elevation chain from `basemap.ts` (`ELEVATION_ENDPOINTS`): the
+ *      Alethevis edge worker first, then Open-Meteo (~90 m, Copernicus GLO-90).
+ *
+ * Requests to the JSON chain are batched at the API limit (100 points per
+ * call), de-duplicated, cached by rounded coordinate for the session, and
+ * retried with backoff across the whole chain. Partial failures are returned as
+ * `null` samples so the instrument can interpolate and disclose the gap instead
+ * of failing the whole profile.
  *
  * No `window` access at module scope — this module is safe to import during SSR.
  */
 import type { LatLon } from '../../math/types';
 import { ELEVATION_ENDPOINTS } from './basemap';
+import { DEM_SOURCE_LABEL, fetchDemElevations } from './dem';
 
 /** Batch limit shared by both elevation services. */
 export const MAX_POINTS_PER_REQUEST = 100;
@@ -67,7 +72,7 @@ export function describeElevationEndpoint(endpoint: string | null): string {
   if (!endpoint) return 'elevation service';
   try {
     const host = new URL(endpoint).hostname;
-    if (host.endsWith('workers.dev')) return 'Geodesia edge';
+    if (host.endsWith('workers.dev')) return 'Alethevis edge';
     if (host.includes('open-meteo')) return 'Open-Meteo';
     return host;
   } catch {
@@ -273,4 +278,155 @@ export async function fetchElevations(
 
   trimCache();
   return { elevations, failedBatches, fromCache, endpoint: usedEndpoint };
+}
+
+/* ------------------------------------------------------------- data sources */
+
+/**
+ * Session cache for DEM samples, keyed like the API cache, so the second
+ * opinion on a flat line costs no tile work when the line is redrawn.
+ */
+const demCache = new Map<string, number>();
+
+/** Empty both elevation caches (the tool's "clear cache" action). */
+export function clearBothElevationCaches(): void {
+  elevationCache.clear();
+  demCache.clear();
+}
+
+export interface TerrainElevationOptions extends ElevationFetchOptions {
+  /** Force the fine tile DEM as the primary source (diagnostics). */
+  preferDem?: boolean;
+}
+
+export interface TerrainElevationResult {
+  /** One entry per point; `null` only if every source failed. */
+  elevations: Array<number | null>;
+  /** Where the heights actually came from. */
+  source: 'api' | 'dem';
+  /** Sampled ground resolution in metres/pixel for the tile DEM, else null. */
+  resolutionM: number | null;
+  /** Human label, e.g. "Alethevis edge" or "tile DEM (~10 m/px)". */
+  label: string;
+  endpoint: string | null;
+  /** Points that could not be resolved by any source. */
+  failedPoints: number;
+  /** Honest notes for the instrument to display. */
+  warnings: string[];
+  /** True when every resolved station sits within 1.5 m of the same height. */
+  flat: boolean;
+  /** Height range of the returned samples, in metres. */
+  rangeM: number | null;
+}
+
+function finiteRange(values: ReadonlyArray<number | null>): number | null {
+  let min = Number.POSITIVE_INFINITY;
+  let max = Number.NEGATIVE_INFINITY;
+  let count = 0;
+  for (const value of values) {
+    if (typeof value !== 'number' || !Number.isFinite(value)) continue;
+    count += 1;
+    if (value < min) min = value;
+    if (value > max) max = value;
+  }
+  return count === 0 ? null : max - min;
+}
+
+/**
+ * Elevations for a path, with a second opinion for flat lines.
+ *
+ * The JSON chain (Copernicus GLO-90, ~90 m) is the primary source: it is
+ * cached, batched and has two independent endpoints. Its weakness is narrow
+ * relief — a line along a valley floor or a terrace can come back as one single
+ * height. When that happens the terrarium tile DEM is sampled as well; if it
+ * resolves real relief the profile uses it, and if both grids agree the line is
+ * flat the instrument says so plainly instead of implying a failed lookup.
+ */
+export async function fetchTerrainElevations(
+  points: ReadonlyArray<LatLon>,
+  options: TerrainElevationOptions = {},
+): Promise<TerrainElevationResult> {
+  const { signal, onProgress, retries, preferDem } = options;
+  const warnings: string[] = [];
+
+  if (points.length === 0) {
+    return {
+      elevations: [],
+      source: 'api',
+      resolutionM: null,
+      label: 'no points',
+      endpoint: null,
+      failedPoints: 0,
+      warnings,
+      flat: false,
+      rangeM: null,
+    };
+  }
+
+  const api = await fetchElevations(points, { signal, onProgress, retries });
+  if (api.failedBatches > 0) {
+    warnings.push(
+      `${api.failedBatches} elevation request${api.failedBatches === 1 ? '' : 's'} failed after retries.`,
+    );
+  }
+
+  const apiRange = finiteRange(api.elevations);
+  let elevations: Array<number | null> = api.elevations;
+  let source: 'api' | 'dem' = 'api';
+  let resolutionM: number | null = null;
+  let label = describeElevationEndpoint(api.endpoint);
+  let endpoint: string | null = api.endpoint;
+
+  // A line that never changes height is either genuinely flat or finer than the
+  // 90 m grid can resolve — ask the tile DEM which one it is.
+  const needsSecondOpinion = preferDem === true || (apiRange !== null && apiRange < 0.8 && points.length >= 4);
+  if (needsSecondOpinion) {
+    try {
+      const dem = await fetchDemElevations(points, { signal });
+      const demRange = finiteRange(dem.elevations);
+      const better = demRange !== null && (apiRange === null || demRange > apiRange + 1);
+      if (preferDem || better) {
+        elevations = dem.elevations;
+        source = 'dem';
+        resolutionM = dem.resolutionM;
+        label = `tile DEM (~${Math.round(dem.resolutionM)} m/px)`;
+        endpoint = DEM_SOURCE_LABEL;
+        dem.elevations.forEach((value, index) => {
+          if (typeof value === 'number') demCache.set(cacheKey(points[index]), value);
+          if (typeof value !== 'number' && typeof api.elevations[index] === 'number') {
+            elevations[index] = api.elevations[index];
+          }
+        });
+        warnings.push(
+          'The 90 m elevation grid returned nearly one height for this whole line, so the finer tile DEM was sampled instead.',
+        );
+      }
+    } catch {
+      warnings.push('The finer tile DEM could not be read; the 90 m elevation grid result is shown.');
+    }
+  }
+
+  const failedPoints = elevations.reduce<number>(
+    (count, value) => (value === null ? count + 1 : count),
+    0,
+  );
+  const rangeM = finiteRange(elevations);
+  const flat = rangeM !== null && rangeM < 1.5 && points.length >= 5;
+  if (flat) {
+    warnings.push(
+      `Every station is within ${rangeM.toFixed(1)} m of the same height, in both elevation grids. If you expected a valley, draw the line across the slope instead of along it — a line that follows a valley floor really is that flat.`,
+    );
+  }
+
+  return {
+    elevations,
+    source,
+    resolutionM,
+    label,
+    endpoint,
+    failedPoints,
+    warnings,
+    flat,
+    rangeM,
+  };
 }

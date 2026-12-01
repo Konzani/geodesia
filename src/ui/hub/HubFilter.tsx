@@ -1,5 +1,5 @@
 /**
- * GEODESIA — ecosystem hub directory with accessible filtering.
+ * ALETHEVIS — ecosystem hub directory with accessible filtering.
  *
  * The three cards are owned by this component and are server-rendered by Astro
  * (an island's initial HTML is SSR'd), then hydrated so the filter chips work.
@@ -43,8 +43,8 @@ export interface HubFilterProps {
 const APPS: ReadonlyArray<HubApp> = [
   {
     id: 'core',
-    name: 'Geodesia Core',
-    host: 'geodesia.online',
+    name: 'Alethevis Core',
+    host: 'alethevis.org',
     description:
       'Terrain profiles, polygon area and closure, and land-unit conversion in one client-side workspace.',
     technical:
@@ -61,15 +61,15 @@ const APPS: ReadonlyArray<HubApp> = [
   {
     id: 'landiq',
     name: 'TerraFact',
-    host: 'landiq.geodesia.online',
+    host: 'terrafact.alethevis.org',
     description:
-      'AI crop-suitability analysis (published as Land IQ) over browser-local Cloud-Optimized GeoTIFFs, clipped to a drawn parcel.',
+      'Land suitability and environmental intelligence, part of the LandIQ ecosystem: clip a parcel against browser-local Cloud-Optimized GeoTIFFs, sample the bands and score the land against a crop profile.',
     technical:
       'COGs read in the browser · polygon clipping · no raster upload · suitability scoring',
     statuses: ['beta'],
     clientSide: true,
     cta: 'Open TerraFact',
-    href: 'https://landiq.geodesia.online',
+    href: 'https://terrafact.alethevis.org',
     external: true,
     tags: ['Crop suitability', 'Browser-local COGs', 'Parcel clipping'],
     icon: <IconLayers size={19} />,
@@ -77,14 +77,14 @@ const APPS: ReadonlyArray<HubApp> = [
   {
     id: 'methodflow',
     name: 'MethodFlow',
-    host: 'methodflow.geodesia.online',
+    host: 'methodflow.alethevis.org',
     description:
-      'Thesis methodology flowchart generator for research protocols, exporting publication-ready diagrams.',
+      'Research-methodology diagram architect for study protocols: compose the flow, export publication-ready diagrams.',
     technical: 'LaTeX / TikZ · Word DOCX · Mermaid · deterministic layout',
     statuses: ['live'],
     clientSide: true,
     cta: 'Open MethodFlow',
-    href: 'https://methodflow.geodesia.online',
+    href: 'https://methodflow.alethevis.org',
     external: true,
     tags: ['Methodology flows', 'LaTeX/TikZ', 'Word export'],
     icon: <IconFlow size={19} />,

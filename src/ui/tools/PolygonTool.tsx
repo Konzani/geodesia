@@ -1,5 +1,5 @@
 /**
- * GEODESIA â€” Polygon Area instrument (legacy methodology, v2 contract).
+ * ALETHEVIS — Polygon Area instrument (legacy methodology, v2 contract).
  *
  * Three reference systems: local X/Y (grid only), UTM E/N (grid + geodesic +
  * ground) and WGS 84 lon/lat (auto-projected grid + geodesic + ground). The
@@ -123,9 +123,9 @@ const SAMPLES: Record<PolygonMode, ReadonlyArray<readonly [string, string]>> = {
 };
 
 const MODE_HINTS: Record<PolygonMode, string> = {
-  latlon: 'Click the map to add corners â€” the simplest way for most parcels. The UTM zone is derived from the centroid automatically.',
+  latlon: 'Click the map to add corners — the simplest way for most parcels. The UTM zone is derived from the centroid automatically.',
   utm: 'Enter E, N grid coordinates in metres plus the zone and hemisphere. The map is a spatial check; grid results are planar.',
-  xy: 'Local X/Y in metres with an arbitrary origin. Plan area and perimeter only â€” no map, no geographic reference.',
+  xy: 'Local X/Y in metres with an arbitrary origin. Plan area and perimeter only — no map, no geographic reference.',
 };
 
 function parseNumeric(value: string): number | null {
@@ -179,7 +179,7 @@ function parseRows(rows: ReadonlyArray<VertexRow>, mode: PolygonMode): ParsedSta
 }
 
 function formatBearing(value: number | null): string {
-  return value === null || !Number.isFinite(value) ? 'â€”' : fmtNumber(((value % 360) + 360) % 360, 2);
+  return value === null || !Number.isFinite(value) ? '—' : fmtNumber(((value % 360) + 360) % 360, 2);
 }
 
 /** Hectare/acre companions for an area, via the shared unit conversions. */
@@ -190,7 +190,7 @@ function areaBreakdown(area: number): { ha: number; acres: number } {
   };
 }
 
-/** A full-size football pitch: 105 m Ã— 68 m = 7,140 mÂ² (a familiar yardstick). */
+/** A full-size football pitch: 105 m × 68 m = 7,140 m² (a familiar yardstick). */
 const FOOTBALL_PITCH_M2 = 105 * 68;
 
 /** Plain-language headline shown above the technical tables. */
@@ -198,12 +198,76 @@ function polygonSentence(areaM2: number): string {
   const hectares = areaM2 / 10000;
   const pitches = areaM2 / FOOTBALL_PITCH_M2;
   if (pitches >= 1) {
-    return `Your parcel is ${fmtNumber(hectares, 2)} ha â€” about ${fmtNumber(pitches, 1)} football pitches.`;
+    return `Your parcel is ${fmtNumber(hectares, 2)} ha — about ${fmtNumber(pitches, 1)} football pitches.`;
   }
   if (pitches >= 0.15) {
-    return `Your parcel is ${fmtNumber(areaM2, 0)} mÂ² â€” about ${fmtNumber(pitches * 100, 0)}% of a football pitch.`;
+    return `Your parcel is ${fmtNumber(areaM2, 0)} m² — about ${fmtNumber(pitches * 100, 0)}% of a football pitch.`;
   }
-  return `Your parcel is ${fmtNumber(areaM2, 0)} mÂ² â€” smaller than a football pitch.`;
+  return `Your parcel is ${fmtNumber(areaM2, 0)} m² — smaller than a football pitch.`;
+}
+
+/* ------------------------------------------------------- map framing maths */
+
+/** Debounce window for recomputing while the user is still clicking corners. */
+const MAP_COMPUTE_IDLE_MS = 250;
+
+/** Padding around an auto-framed ring, in CSS pixels. */
+const AUTO_FIT_PADDING = 48;
+
+/** Auto-framing is only allowed while the ring is still being set up. */
+const AUTO_FIT_MAX_CORNERS = 3;
+
+interface GeoBounds {
+  minLat: number;
+  maxLat: number;
+  minLon: number;
+  maxLon: number;
+}
+
+/** Lon/lat bounding box of a ring, or null when no finite point is present. */
+function geoBoundsOf(points: ReadonlyArray<LatLon>): GeoBounds | null {
+  let minLat = Infinity;
+  let maxLat = -Infinity;
+  let minLon = Infinity;
+  let maxLon = -Infinity;
+  let count = 0;
+  for (const point of points) {
+    if (!Number.isFinite(point.lat) || !Number.isFinite(point.lon)) continue;
+    count += 1;
+    if (point.lat < minLat) minLat = point.lat;
+    if (point.lat > maxLat) maxLat = point.lat;
+    if (point.lon < minLon) minLon = point.lon;
+    if (point.lon > maxLon) maxLon = point.lon;
+  }
+  return count === 0 ? null : { minLat, maxLat, minLon, maxLon };
+}
+
+/**
+ * The corners Leaflet was last asked to frame are guaranteed to be on screen
+ * (fitBounds insets them by its padding), so a point inside these bounds is
+ * already visible and must not move the map again.
+ */
+function boundsContain(bounds: GeoBounds, point: LatLon): boolean {
+  return (
+    point.lat >= bounds.minLat &&
+    point.lat <= bounds.maxLat &&
+    point.lon >= bounds.minLon &&
+    point.lon <= bounds.maxLon
+  );
+}
+
+/** Grow a framed box with a point that is known to be visible. */
+function boundsWithPoint(bounds: GeoBounds | null, point: LatLon): GeoBounds | null {
+  if (!Number.isFinite(point.lat) || !Number.isFinite(point.lon)) return bounds;
+  if (!bounds) {
+    return { minLat: point.lat, maxLat: point.lat, minLon: point.lon, maxLon: point.lon };
+  }
+  return {
+    minLat: Math.min(bounds.minLat, point.lat),
+    maxLat: Math.max(bounds.maxLat, point.lat),
+    minLon: Math.min(bounds.minLon, point.lon),
+    maxLon: Math.max(bounds.maxLon, point.lon),
+  };
 }
 
 /**
@@ -272,8 +336,11 @@ export default function PolygonTool() {
   const [utmEngineError, setUtmEngineError] = useState<string | null>(null);
 
   const rowCounter = useRef(0);
-  const fitRef = useRef<((points: ReadonlyArray<LatLon>) => void) | null>(null);
-  const lastFitKeyRef = useRef('');
+  const fitRef = useRef<((points: ReadonlyArray<LatLon>, padding?: number) => void) | null>(null);
+  /** Last box handed to `fit()` — used to decide whether a fit is still needed. */
+  const fittedBoundsRef = useRef<GeoBounds | null>(null);
+  /** Pending debounced recompute while the user is still clicking corners. */
+  const computeTimerRef = useRef<number | null>(null);
   const zoneId = useId();
   const hemiId = useId();
   const pasteId = useId();
@@ -409,8 +476,19 @@ export default function PolygonTool() {
     [mode, zoneNumber, hemisphere],
   );
 
+  /** Drop a debounced recompute that has not fired yet (clear, paste, sample…). */
+  const cancelPendingCompute = useCallback(() => {
+    if (computeTimerRef.current !== null) {
+      window.clearTimeout(computeTimerRef.current);
+      computeTimerRef.current = null;
+    }
+  }, []);
+
+  useEffect(() => () => cancelPendingCompute(), [cancelPendingCompute]);
+
   const runCompute = useCallback(
     async (rowsArg?: ReadonlyArray<VertexRow>) => {
+      cancelPendingCompute();
       const sourceRows = rowsArg ?? rows;
       setComputing(true);
       setComputeError(null);
@@ -439,16 +517,8 @@ export default function PolygonTool() {
         setResult(computed);
         setDirty(false);
         setStatusMessage(
-          `Computed ${fmtNumber(computed.vertexCount, 0)} vertices Â· grid area ${fmtNumber(computed.grid.area, 2)} mÂ².`,
+          `Computed ${fmtNumber(computed.vertexCount, 0)} vertices · grid area ${fmtNumber(computed.grid.area, 2)} m².`,
         );
-        const geo = computed.vertices
-          .map((vertex) => vertex.geo)
-          .filter((point): point is LatLon => point !== null && point !== undefined);
-        if (geo.length >= 2) {
-          const key = `${geo.length}:${geo[0].lat.toFixed(6)}:${geo[0].lon.toFixed(6)}:${geo[geo.length - 1].lat.toFixed(6)}`;
-          lastFitKeyRef.current = key;
-          fitRef.current?.(geo);
-        }
       } catch (error) {
         setResult(null);
         setComputeError(errorMessage(error));
@@ -457,7 +527,23 @@ export default function PolygonTool() {
         setComputing(false);
       }
     },
-    [buildInput, rows, effectiveGeodesic, effectiveGround, meanElevation, csfOverride],
+    [buildInput, rows, effectiveGeodesic, effectiveGround, meanElevation, csfOverride, cancelPendingCompute],
+  );
+
+  /**
+   * Recompute after a short idle instead of on every vertex: map clicks stay
+   * responsive and Leaflet's tile requests are not queued behind the geodesic
+   * engine on the main thread.
+   */
+  const scheduleCompute = useCallback(
+    (nextRows: ReadonlyArray<VertexRow>) => {
+      cancelPendingCompute();
+      computeTimerRef.current = window.setTimeout(() => {
+        computeTimerRef.current = null;
+        void runCompute(nextRows);
+      }, MAP_COMPUTE_IDLE_MS);
+    },
+    [cancelPendingCompute, runCompute],
   );
 
   /* --------------------------------------------------------------- rows */
@@ -472,7 +558,7 @@ export default function PolygonTool() {
 
   const removeRow = (id: string) => {
     setRows((previous) => previous.filter((row) => row.id !== id));
-    setStatusMessage('Vertex removed â€” the ring re-closes automatically.');
+    setStatusMessage('Vertex removed — the ring re-closes automatically.');
   };
 
   const moveRow = (index: number, direction: -1 | 1) => {
@@ -487,6 +573,7 @@ export default function PolygonTool() {
   };
 
   const clearRows = () => {
+    cancelPendingCompute();
     setRows([]);
     setResult(null);
     setComputeError(null);
@@ -497,10 +584,11 @@ export default function PolygonTool() {
 
   const swapColumns = () => {
     setRows((previous) => previous.map((row) => ({ ...row, a: row.b, b: row.a })));
-    setStatusMessage('Columns swapped â€” now in Lon, Lat order.');
+    setStatusMessage('Columns swapped — now in Lon, Lat order.');
   };
 
   const loadSample = () => {
+    cancelPendingCompute();
     const sample = SAMPLES[mode];
     const next = sample.map(([a, b]) => makeRow(a, b));
     setRows(next);
@@ -547,6 +635,7 @@ export default function PolygonTool() {
       setPasteError('A polygon needs at least three vertices.');
       return;
     }
+    cancelPendingCompute();
     setRows(next);
     setPasteError(null);
     setStatusMessage(`Loaded ${fmtNumber(next.length, 0)} vertices from pasted coordinates.`);
@@ -564,7 +653,7 @@ export default function PolygonTool() {
       parseVertexValue(String(headers[1] ?? ''), mode) !== null;
     if (headerLooksNumeric) {
       throw new Error(
-        'Add a header row naming the coordinate columns (e.g. X,Y Â· E,N Â· Lon,Lat), then re-import.',
+        'Add a header row naming the coordinate columns (e.g. X,Y · E,N · Lon,Lat), then re-import.',
       );
     }
     const { a: aKey, b: bKey } = pickVertexColumns(headers, mode);
@@ -597,12 +686,13 @@ export default function PolygonTool() {
     if (next.length < 3) {
       throw new Error('The file needs at least three readable vertex rows.');
     }
+    cancelPendingCompute();
     setRows(next);
     setImportedName(fileName);
     setImportError(null);
     setImportWarning(
       skipped.length > 0
-        ? `${fmtNumber(skipped.length, 0)} row${skipped.length === 1 ? '' : 's'} skipped (line ${skipped.slice(0, 4).join(', ')}${skipped.length > 4 ? 'â€¦' : ''}).`
+        ? `${fmtNumber(skipped.length, 0)} row${skipped.length === 1 ? '' : 's'} skipped (line ${skipped.slice(0, 4).join(', ')}${skipped.length > 4 ? '…' : ''}).`
         : null,
     );
     setStatusMessage(`Imported ${fmtNumber(next.length, 0)} vertices from ${fileName}.`);
@@ -655,22 +745,34 @@ export default function PolygonTool() {
     setPasteError(null);
     setStatusMessage(
       next === 'utm'
-        ? 'Reference system changed â€” existing values are now read as E, N; confirm the zone and hemisphere.'
+        ? 'Reference system changed — existing values are now read as E, N; confirm the zone and hemisphere.'
         : next === 'xy'
-          ? 'Reference system changed â€” existing values are now read as local X, Y (metres).'
-          : 'Reference system changed â€” existing values are now read as Lon, Lat; invalid rows are flagged.',
+          ? 'Reference system changed — existing values are now read as local X, Y (metres).'
+          : 'Reference system changed — existing values are now read as Lon, Lat; invalid rows are flagged.',
     );
-    lastFitKeyRef.current = '';
+    cancelPendingCompute();
+    fittedBoundsRef.current = null;
   };
 
   /* ---------------------------------------------------------------- map */
   const handleMapClick = (point: LatLon) => {
     if (mode !== 'latlon') return;
+    // A map click lands inside the viewport by definition, so this corner is
+    // already visible: extend the framed box instead of re-framing the map.
+    // The view only moves for the first ring (three corners) and for coordinate
+    // edits that add a point outside the last framed box (see the effect below);
+    // that is what stopped Leaflet pruning and re-requesting tiles on every click.
+    fittedBoundsRef.current = boundsWithPoint(fittedBoundsRef.current, point);
     const row = makeRow(fmtNumber(point.lon, 6), fmtNumber(point.lat, 6));
     const next = [...rows, row];
     setRows(next);
-    if (next.length >= 3) void runCompute(next);
-    setStatusMessage(`Vertex added from the map â€” ${fmtNumber(next.length, 0)} in the ring.`);
+    if (next.length >= 3) {
+      // Debounced: the geodesic engine runs once the clicking pauses.
+      scheduleCompute(next);
+    } else {
+      cancelPendingCompute();
+    }
+    setStatusMessage(`Vertex added from the map — ${fmtNumber(next.length, 0)} in the ring.`);
   };
 
   const handleMapReady = useCallback((api: MapCanvasApi) => {
@@ -683,15 +785,25 @@ export default function PolygonTool() {
   }, []);
 
   const fitMap = useCallback(() => {
-    if (geoPoints.length > 0) fitRef.current?.(geoPoints);
+    if (geoPoints.length === 0) return;
+    if (geoPoints.length >= 2) fittedBoundsRef.current = geoBoundsOf(geoPoints);
+    fitRef.current?.(geoPoints, AUTO_FIT_PADDING);
   }, [geoPoints]);
 
   useEffect(() => {
-    if (!mapApiReady || mode !== 'latlon' || geoPoints.length < 2) return;
-    const key = `${mode}:${geoPoints.length}:${geoPoints[0].lat.toFixed(5)}:${geoPoints[0].lon.toFixed(5)}:${geoPoints[geoPoints.length - 1].lat.toFixed(5)}`;
-    if (key === lastFitKeyRef.current) return;
-    lastFitKeyRef.current = key;
-    fitRef.current?.(geoPoints);
+    if (!mapApiReady || mode !== 'latlon' || geoPoints.length < 3) return;
+    const fitted = fittedBoundsRef.current;
+    // Frame the ring while it is still being built (the first three corners),
+    // and afterwards only when a point that did not come from a map click falls
+    // outside the last framed box. Map clicks grow `fittedBoundsRef` instead, so
+    // they never move the map. MapCanvas caps fits at zoom 18.
+    const needsFrame =
+      geoPoints.length === AUTO_FIT_MAX_CORNERS ||
+      fitted === null ||
+      geoPoints.some((point) => !boundsContain(fitted, point));
+    if (!needsFrame) return;
+    fittedBoundsRef.current = geoBoundsOf(geoPoints);
+    fitRef.current?.(geoPoints, AUTO_FIT_PADDING);
   }, [mapApiReady, mode, geoPoints]);
 
   /* ------------------------------------------------------------- exports */
@@ -702,9 +814,9 @@ export default function PolygonTool() {
       leg: String(index + 1).padStart(2, '0'),
       from: `P${fmtNumber(index + 1, 0)}`,
       to: `P${fmtNumber(((index + 1) % result.vertexCount) + 1, 0)}`,
-      grid: leg.gridDistance === null ? 'â€”' : fmtNumber(leg.gridDistance, 3),
-      geodesic: leg.geodesicDistance === null ? 'â€”' : fmtNumber(leg.geodesicDistance, 3),
-      ground: leg.groundDistance === null ? 'â€”' : fmtNumber(leg.groundDistance, 3),
+      grid: leg.gridDistance === null ? '—' : fmtNumber(leg.gridDistance, 3),
+      geodesic: leg.geodesicDistance === null ? '—' : fmtNumber(leg.geodesicDistance, 3),
+      ground: leg.groundDistance === null ? '—' : fmtNumber(leg.groundDistance, 3),
       gridBearing: formatBearing(leg.gridBearing),
       azimuth: formatBearing(leg.geodesicAzimuth),
     }));
@@ -718,8 +830,8 @@ export default function PolygonTool() {
       { key: 'grid', label: 'Grid dist.', unit: 'm' },
       { key: 'geodesic', label: 'Geodesic', unit: 'm' },
       { key: 'ground', label: 'Ground', unit: 'm' },
-      { key: 'gridBearing', label: 'Grid brg.', unit: 'Â°' },
-      { key: 'azimuth', label: 'Azimuth', unit: 'Â°' },
+      { key: 'gridBearing', label: 'Grid brg.', unit: '°' },
+      { key: 'azimuth', label: 'Azimuth', unit: '°' },
     ],
     [],
   );
@@ -739,9 +851,9 @@ export default function PolygonTool() {
           <Readout
             label="Area"
             value={fmtNumber(surface.area, 2)}
-            unit="mÂ²"
+            unit="m²"
             tone={tone}
-            delta={`${fmtNumber(units.ha, 4)} ha Â· ${fmtNumber(units.acres, 4)} ac`}
+            delta={`${fmtNumber(units.ha, 4)} ha · ${fmtNumber(units.acres, 4)} ac`}
             wide
           />
           <Readout label="Perimeter" value={fmtNumber(surface.perimeter, 3)} unit="m" />
@@ -750,8 +862,8 @@ export default function PolygonTool() {
         </ReadoutGrid>
         {key === 'ground' && result.csf !== null ? (
           <p className="tool-hint">
-            Ground surface = grid Ã· CSFÂ² with CSF {fmtNumber(result.csf, 8)} (projection k{' '}
-            {fmtNumber(result.projectScaleFactor ?? Number.NaN, 8)} Ã— elevation factor{' '}
+            Ground surface = grid ÷ CSF² with CSF {fmtNumber(result.csf, 8)} (projection k{' '}
+            {fmtNumber(result.projectScaleFactor ?? Number.NaN, 8)} × elevation factor{' '}
             {fmtNumber(result.elevationFactor ?? Number.NaN, 8)}).
           </p>
         ) : null}
@@ -764,7 +876,7 @@ export default function PolygonTool() {
     return [
       { label: 'Reference system', value: mode === 'xy' ? 'Local X/Y' : mode === 'utm' ? 'UTM' : 'Geographic (Lon/Lat)' },
       { label: 'Vertices', value: result.vertexCount },
-      { label: 'Ring', value: 'auto-closed (last â†’ first)' },
+      { label: 'Ring', value: 'auto-closed (last → first)' },
       {
         label: 'UTM zone',
         value: result.zone === null ? 'n/a' : `${fmtNumber(result.zone, 0)}${result.hemisphere ?? ''}${result.zoneAuto ? ' (auto)' : ''}`,
@@ -829,12 +941,12 @@ export default function PolygonTool() {
           ],
           rawLegs,
           [
-            'Geodesia â€” Polygon Area',
+            'Alethevis — Polygon Area',
             `Reference system: ${mode === 'xy' ? 'Local X/Y' : mode === 'utm' ? `UTM ${zoneText}${hemisphere}` : `Geographic (auto UTM ${result.zone ?? ''}${result.hemisphere ?? ''})`}`,
-            `Grid area: ${fmtNumber(result.grid.area, 2)} m2 Â· perimeter ${fmtNumber(result.grid.perimeter, 3)} m`,
-            `Geodesic area: ${result.geodesic ? `${fmtNumber(result.geodesic.area, 2)} m2 Â· perimeter ${fmtNumber(result.geodesic.perimeter, 3)} m` : 'n/a'}`,
-            `Ground area: ${result.ground ? `${fmtNumber(result.ground.area, 2)} m2 Â· perimeter ${fmtNumber(result.ground.perimeter, 3)} m` : 'n/a'}`,
-            `CSF: ${result.csf === null ? 'n/a' : fmtNumber(result.csf, 8)} Â· mean elevation ${fmtNumber(useGround ? meanElevation : 0, 3)} m`,
+            `Grid area: ${fmtNumber(result.grid.area, 2)} m2 · perimeter ${fmtNumber(result.grid.perimeter, 3)} m`,
+            `Geodesic area: ${result.geodesic ? `${fmtNumber(result.geodesic.area, 2)} m2 · perimeter ${fmtNumber(result.geodesic.perimeter, 3)} m` : 'n/a'}`,
+            `Ground area: ${result.ground ? `${fmtNumber(result.ground.area, 2)} m2 · perimeter ${fmtNumber(result.ground.perimeter, 3)} m` : 'n/a'}`,
+            `CSF: ${result.csf === null ? 'n/a' : fmtNumber(result.csf, 8)} · mean elevation ${fmtNumber(useGround ? meanElevation : 0, 3)} m`,
             `Generated: ${timestamp()}`,
           ],
         );
@@ -846,7 +958,7 @@ export default function PolygonTool() {
               tool: 'Polygon Area',
               title: 'Parcel area and closure report (grid / geodesic / ground)',
               method:
-                'Gaussian shoelace on projected UTM grid coordinates; Karney ellipsoidal geodesic area/perimeter on WGS 84; ground surface via combined scale factor (k Â· EF)',
+                'Gaussian shoelace on projected UTM grid coordinates; Karney ellipsoidal geodesic area/perimeter on WGS 84; ground surface via combined scale factor (k · EF)',
               parameters: Object.fromEntries(parameters().map((entry) => [entry.label, entry.value])),
               notes: [...result.warnings],
             },
@@ -861,12 +973,12 @@ export default function PolygonTool() {
           meta: {
             tool: 'Polygon Area',
             title: 'Parcel area and closure report',
-            subtitle: `${fmtNumber(result.vertexCount, 0)} vertices Â· ${mode === 'xy' ? 'Local X/Y grid' : mode === 'utm' ? `UTM ${zoneText}${hemisphere}` : 'Geographic (auto UTM)'}`,
+            subtitle: `${fmtNumber(result.vertexCount, 0)} vertices · ${mode === 'xy' ? 'Local X/Y grid' : mode === 'utm' ? `UTM ${zoneText}${hemisphere}` : 'Geographic (auto UTM)'}`,
             parameters: parameters(),
             notes: [
               'Grid area uses the Gaussian shoelace on projected coordinates (ring translated to its first vertex).',
               'Geodesic area/perimeter use the WGS 84 ellipsoid (Karney), never a sphere approximation.',
-              'Ground distance = grid distance Ã· CSF; ground area = grid area Ã· CSFÂ².',
+              'Ground distance = grid distance ÷ CSF; ground area = grid area ÷ CSF².',
               ...result.warnings,
             ],
           },
@@ -875,7 +987,7 @@ export default function PolygonTool() {
               kind: 'kv',
               heading: 'Grid surface',
               rows: [
-                { label: 'Grid area', value: `${fmtNumber(result.grid.area, 2)} mÂ²`, emphasis: true },
+                { label: 'Grid area', value: `${fmtNumber(result.grid.area, 2)} m²`, emphasis: true },
                 { label: 'Grid perimeter', value: `${fmtNumber(result.grid.perimeter, 3)} m` },
                 { label: 'Hectares', value: `${fmtNumber(areaBreakdown(result.grid.area).ha, 4)} ha` },
                 { label: 'Acres', value: `${fmtNumber(areaBreakdown(result.grid.area).acres, 4)} ac` },
@@ -886,7 +998,7 @@ export default function PolygonTool() {
                       ? 'n/a'
                       : `${fmtNumber(result.zone, 0)}${result.hemisphere ?? ''}${result.zoneAuto ? ' (auto from centroid)' : ''}`,
                 },
-                { label: 'Closure (last â†’ first)', value: `${fmtNumber(result.closure, 3)} m` },
+                { label: 'Closure (last → first)', value: `${fmtNumber(result.closure, 3)} m` },
               ],
             },
             ...(result.geodesic
@@ -895,7 +1007,7 @@ export default function PolygonTool() {
                     kind: 'kv' as const,
                     heading: 'Geodesic surface (WGS 84)',
                     rows: [
-                      { label: 'Geodesic area', value: `${fmtNumber(result.geodesic.area, 2)} mÂ²`, emphasis: true },
+                      { label: 'Geodesic area', value: `${fmtNumber(result.geodesic.area, 2)} m²`, emphasis: true },
                       { label: 'Geodesic perimeter', value: `${fmtNumber(result.geodesic.perimeter, 3)} m` },
                     ],
                   },
@@ -907,7 +1019,7 @@ export default function PolygonTool() {
                     kind: 'kv' as const,
                     heading: 'Ground surface (CSF)',
                     rows: [
-                      { label: 'Ground area', value: `${fmtNumber(result.ground.area, 2)} mÂ²`, emphasis: true },
+                      { label: 'Ground area', value: `${fmtNumber(result.ground.area, 2)} m²`, emphasis: true },
                       { label: 'Ground perimeter', value: `${fmtNumber(result.ground.perimeter, 3)} m` },
                       { label: 'Combined scale factor', value: fmtNumber(result.csf ?? Number.NaN, 8) },
                       { label: 'Projection scale factor k', value: fmtNumber(result.projectScaleFactor ?? Number.NaN, 8) },
@@ -940,7 +1052,7 @@ export default function PolygonTool() {
                 row.gridBearing,
                 row.azimuth,
               ]),
-              footnote: `Totals Â· grid ${fmtNumber(result.grid.perimeter, 3)} m Â· geodesic ${result.geodesic ? `${fmtNumber(result.geodesic.perimeter, 3)} m` : 'n/a'} Â· ground ${result.ground ? `${fmtNumber(result.ground.perimeter, 3)} m` : 'n/a'}`,
+              footnote: `Totals · grid ${fmtNumber(result.grid.perimeter, 3)} m · geodesic ${result.geodesic ? `${fmtNumber(result.geodesic.perimeter, 3)} m` : 'n/a'} · ground ${result.ground ? `${fmtNumber(result.ground.perimeter, 3)} m` : 'n/a'}`,
             },
           ],
         };
@@ -1017,7 +1129,7 @@ export default function PolygonTool() {
               <p className="tool-hint">{MODE_HINTS[mode]}</p>
               {mode === 'utm' ? (
                 <div className="field-row">
-                  <Field label="UTM zone" htmlFor={zoneId} hint="1â€“60">
+                  <Field label="UTM zone" htmlFor={zoneId} hint="1–60">
                     <input
                       id={zoneId}
                       className="input"
@@ -1068,7 +1180,7 @@ export default function PolygonTool() {
             </div>
             <div className="step-card__body">
               <p className="tool-hint">
-                The ring closes automatically from the last corner back to the first â€” do not repeat the
+                The ring closes automatically from the last corner back to the first — do not repeat the
                 first corner. Current order:{' '}
                 {mode === 'xy' ? 'X, Y' : mode === 'utm' ? 'E, N' : 'Lon, Lat'}.
               </p>
@@ -1089,7 +1201,7 @@ export default function PolygonTool() {
                   }
                 >
                   This instrument expects <strong>Lon, Lat</strong> order. These values look like Lat,
-                  Lon â€” if the map or results are displaced, swap the columns.
+                  Lon — if the map or results are displaced, swap the columns.
                 </Notice>
               ) : null}
               {computeError ? <Notice tone="err">{computeError}</Notice> : null}
@@ -1103,7 +1215,7 @@ export default function PolygonTool() {
                 </Notice>
               ) : null}
               {dirty && result ? (
-                <Notice tone="info">Corners changed â€” calculate again to refresh the result.</Notice>
+                <Notice tone="info">Corners changed — calculate again to refresh the result.</Notice>
               ) : null}
               <button
                 type="button"
@@ -1111,7 +1223,7 @@ export default function PolygonTool() {
                 onClick={() => void runCompute()}
                 disabled={computing}
               >
-                <IconCrosshair size={15} /> {computing ? 'Calculatingâ€¦' : 'Calculate area'}
+                <IconCrosshair size={15} /> {computing ? 'Calculating…' : 'Calculate area'}
               </button>
 
               <details className="advanced">
@@ -1132,7 +1244,7 @@ export default function PolygonTool() {
                   </div>
                   {rows.length === 0 ? (
                     <p className="tool-hint">
-                      No corners yet â€” click the map, paste a coordinate list, or add rows here.
+                      No corners yet — click the map, paste a coordinate list, or add rows here.
                     </p>
                   ) : (
                     <div className="vertex-table-wrap">
@@ -1244,10 +1356,10 @@ export default function PolygonTool() {
                     htmlFor={pasteId}
                     hint={
                       mode === 'xy'
-                        ? 'One â€œX, Yâ€ pair per line (metres)'
+                        ? 'One “X, Y” pair per line (metres)'
                         : mode === 'utm'
-                          ? 'One â€œE, Nâ€ pair per line (metres)'
-                          : 'One â€œLon, Latâ€ pair per line â€” decimal or DMS'
+                          ? 'One “E, N” pair per line (metres)'
+                          : 'One “Lon, Lat” pair per line — decimal or DMS'
                     }
                   >
                     <textarea
@@ -1293,10 +1405,10 @@ export default function PolygonTool() {
                     >
                       <IconUpload size={16} />
                       <span className="dropzone__title">
-                        {importBusy ? 'Reading cornersâ€¦' : 'Drop CSV, TXT or XLSX'}
+                        {importBusy ? 'Reading corners…' : 'Drop CSV, TXT or XLSX'}
                       </span>
                       <span className="dropzone__hint">
-                        two coordinate columns Â·{' '}
+                        two coordinate columns ·{' '}
                         {mode === 'latlon' ? 'Lon, Lat' : mode === 'utm' ? 'E, N' : 'X, Y'}
                       </span>
                     </label>
@@ -1310,7 +1422,7 @@ export default function PolygonTool() {
                   </div>
                   {importedName ? (
                     <p className="tool-hint">
-                      Imported <strong>{importedName}</strong> â€” check the reference system and column
+                      Imported <strong>{importedName}</strong> — check the reference system and column
                       order.
                     </p>
                   ) : null}
@@ -1345,7 +1457,7 @@ export default function PolygonTool() {
                 />
                 <span>
                   Ground surface (CSF)
-                  <span className="check__note">grid Ã· CSF and grid Ã· CSFÂ²</span>
+                  <span className="check__note">grid ÷ CSF and grid ÷ CSF²</span>
                 </span>
               </label>
               {effectiveGround ? (
@@ -1394,11 +1506,11 @@ export default function PolygonTool() {
                 <div className="formula">
                   <p className="formula__name">Combined scale factor</p>
                   <p className="formula__body">
-                    CSF = k Â· EF &nbsp;Â·&nbsp; k = kâ‚€(1 + xÂ²/2RÂ²) &nbsp;Â·&nbsp; EF = a/(a+h)
+                    CSF = k · EF &nbsp;·&nbsp; k = k₀(1 + x²/2R²) &nbsp;·&nbsp; EF = a/(a+h)
                   </p>
                   <p className="formula__note">
-                    kâ‚€ = 0.9996, x = meanE âˆ’ 500 000 m, R = âˆš(MÂ·N) at the centroid latitude. Ground
-                    distance = grid Ã· CSF; ground area = grid Ã· CSFÂ².{' '}
+                    k₀ = 0.9996, x = meanE − 500 000 m, R = √(M·N) at the centroid latitude. Ground
+                    distance = grid ÷ CSF; ground area = grid ÷ CSF².{' '}
                     {result.csf === null
                       ? 'CSF is not applicable for this input.'
                       : `Computed CSF ${fmtNumber(result.csf, 8)}.`}
@@ -1415,7 +1527,7 @@ export default function PolygonTool() {
             <Panel
               className="stage-panel stage-panel--map"
               title="Parcel map"
-              meta={`${fmtNumber(geoPoints.length, 0)} corners Â· click the map to add`}
+              meta={`${fmtNumber(geoPoints.length, 0)} corners · click the map to add`}
               actions={
                 <Toolbar label="Map actions">
                   <button
@@ -1445,7 +1557,7 @@ export default function PolygonTool() {
                 >
                   <div className="map-overlay map-overlay--tl">
                     <p className="map-hint">
-                      <strong>Click the map to add corners</strong> in ring order â€” at least three. Zoom
+                      <strong>Click the map to add corners</strong> in ring order — at least three. Zoom
                       in to see plots and boundaries. The ring closes from the last corner back to the
                       first.
                     </p>
@@ -1454,7 +1566,7 @@ export default function PolygonTool() {
               </div>
               {mapError ? (
                 <Notice tone="warn" title="Map unavailable">
-                  {mapError} The editable corner table and the calculation still work â€” the parcel can be
+                  {mapError} The editable corner table and the calculation still work — the parcel can be
                   entered, calculated and exported without the basemap.
                 </Notice>
               ) : null}
@@ -1463,7 +1575,7 @@ export default function PolygonTool() {
             <Panel
               className="stage-panel"
               title={mode === 'xy' ? 'Coordinate sheet' : 'Grid coordinate sheet'}
-              meta={mode === 'xy' ? 'local X/Y Â· metres' : `UTM ${zoneText}${hemisphere} Â· metres`}
+              meta={mode === 'xy' ? 'local X/Y · metres' : `UTM ${zoneText}${hemisphere} · metres`}
               tight
             >
               <div className="stage-hero stage-hero--plot">
@@ -1489,8 +1601,8 @@ export default function PolygonTool() {
       {/* -------------------------------------------------------------- results */}
       <div className="tool-results">
         <Panel
-          title="3 Â· Read the result"
-          meta={headline ? `${fmtNumber(result?.vertexCount ?? 0, 0)} corners Â· ${headlineLabel} area` : 'Awaiting calculation'}
+          title="3 · Read the result"
+          meta={headline ? `${fmtNumber(result?.vertexCount ?? 0, 0)} corners · ${headlineLabel} area` : 'Awaiting calculation'}
           actions={
             <Toolbar label="Export results">
               <button
@@ -1499,7 +1611,7 @@ export default function PolygonTool() {
                 onClick={() => void runExport('csv')}
                 disabled={!result || exporting !== null}
               >
-                <IconDownload size={14} /> {exporting === 'csv' ? 'CSVâ€¦' : 'CSV'}
+                <IconDownload size={14} /> {exporting === 'csv' ? 'CSV…' : 'CSV'}
               </button>
               <button
                 type="button"
@@ -1507,7 +1619,7 @@ export default function PolygonTool() {
                 onClick={() => void runExport('json')}
                 disabled={!result || exporting !== null}
               >
-                <IconDownload size={14} /> {exporting === 'json' ? 'JSONâ€¦' : 'JSON'}
+                <IconDownload size={14} /> {exporting === 'json' ? 'JSON…' : 'JSON'}
               </button>
               <button
                 type="button"
@@ -1515,15 +1627,15 @@ export default function PolygonTool() {
                 onClick={() => void runExport('pdf')}
                 disabled={!result || exporting !== null}
               >
-                <IconDownload size={14} /> {exporting === 'pdf' ? 'PDFâ€¦' : 'PDF'}
+                <IconDownload size={14} /> {exporting === 'pdf' ? 'PDF…' : 'PDF'}
               </button>
             </Toolbar>
           }
           footer={
             <span className="panel__meta">
               {result
-                ? `Grid ${fmtNumber(result.grid.area, 2)} mÂ²${result.geodesic ? ` Â· geodesic ${fmtNumber(result.geodesic.area, 2)} mÂ²` : ''}${result.ground ? ` Â· ground ${fmtNumber(result.ground.area, 2)} mÂ²` : ''}`
-                : 'Reference system Â· WGS 84 Â· all calculations are client-side'}
+                ? `Grid ${fmtNumber(result.grid.area, 2)} m²${result.geodesic ? ` · geodesic ${fmtNumber(result.geodesic.area, 2)} m²` : ''}${result.ground ? ` · ground ${fmtNumber(result.ground.area, 2)} m²` : ''}`
+                : 'Reference system · WGS 84 · all calculations are client-side'}
             </span>
           }
         >
@@ -1539,7 +1651,7 @@ export default function PolygonTool() {
                     <strong>{fmtNumber(convertArea(headline.area, 'm2', 'acres'), 2)} acres</strong>
                   </span>
                   <span className="unit-chip">
-                    <strong>{fmtNumber(headline.area, 0)} mÂ²</strong> square metres
+                    <strong>{fmtNumber(headline.area, 0)} m²</strong> square metres
                   </span>
                   <span className="unit-chip">
                     <strong>{fmtNumber(convertArea(headline.area, 'm2', 'roods'), 1)} roods</strong> on
@@ -1552,7 +1664,7 @@ export default function PolygonTool() {
               </div>
               {result?.selfIntersecting ? (
                 <Notice tone="err" title="The boundary crosses itself">
-                  The corners are in a bow-tie order. A survey cannot use a self-intersecting parcel â€”
+                  The corners are in a bow-tie order. A survey cannot use a self-intersecting parcel —
                   reorder or move the crossing corners. Areas are still shown for diagnosis.
                 </Notice>
               ) : null}
@@ -1593,7 +1705,7 @@ export default function PolygonTool() {
               <div className="advanced__body">
                 <ReadoutGrid label="Closure, centroid and scale factors">
                   <Readout
-                    label="Closure (last â†’ first)"
+                    label="Closure (last → first)"
                     value={fmtNumber(result.closure, 3)}
                     unit="m"
                     delta="auto-close leg"
@@ -1605,12 +1717,12 @@ export default function PolygonTool() {
                   />
                   <Readout
                     label="Centroid E"
-                    value={centroidGrid ? fmtNumber(centroidGrid.E, 3) : 'â€”'}
+                    value={centroidGrid ? fmtNumber(centroidGrid.E, 3) : '—'}
                     unit={centroidGrid ? 'm' : undefined}
                   />
                   <Readout
                     label="Centroid N"
-                    value={centroidGrid ? fmtNumber(centroidGrid.N, 3) : 'â€”'}
+                    value={centroidGrid ? fmtNumber(centroidGrid.N, 3) : '—'}
                     unit={centroidGrid ? 'm' : undefined}
                   />
                   {centroidGeo ? (
@@ -1631,20 +1743,20 @@ export default function PolygonTool() {
                     label="Projection scale factor k"
                     value={
                       result.projectScaleFactor === null
-                        ? 'â€”'
+                        ? '—'
                         : fmtNumber(result.projectScaleFactor, 8)
                     }
-                    delta="k = kâ‚€(1 + xÂ²/2RÂ²)"
+                    delta="k = k₀(1 + x²/2R²)"
                   />
                   <Readout
                     label="Elevation factor"
-                    value={result.elevationFactor === null ? 'â€”' : fmtNumber(result.elevationFactor, 8)}
+                    value={result.elevationFactor === null ? '—' : fmtNumber(result.elevationFactor, 8)}
                     delta="EF = a/(a+h)"
                   />
                   <Readout
                     label="CSF"
-                    value={result.csf === null ? 'â€”' : fmtNumber(result.csf, 8)}
-                    delta={csfOverride !== null ? 'user override' : 'k Ã— EF'}
+                    value={result.csf === null ? '—' : fmtNumber(result.csf, 8)}
+                    delta={csfOverride !== null ? 'user override' : 'k × EF'}
                   />
                 </ReadoutGrid>
 
@@ -1656,12 +1768,12 @@ export default function PolygonTool() {
                     rowKey={(row) => row.key}
                     caption="Polygon legs: grid distance, geodesic distance, ground distance, grid bearing and azimuth."
                     footer={[
-                      'Î£',
+                      'Σ',
                       '',
                       '',
                       fmtNumber(result.grid.perimeter, 3),
-                      result.geodesic ? fmtNumber(result.geodesic.perimeter, 3) : 'â€”',
-                      result.ground ? fmtNumber(result.ground.perimeter, 3) : 'â€”',
+                      result.geodesic ? fmtNumber(result.geodesic.perimeter, 3) : '—',
+                      result.ground ? fmtNumber(result.ground.perimeter, 3) : '—',
                       '',
                       '',
                     ]}
@@ -1670,9 +1782,9 @@ export default function PolygonTool() {
                   <p className="tool-hint">
                     Totals row: grid perimeter {fmtNumber(result.grid.perimeter, 3)} m
                     {result.geodesic
-                      ? ` Â· geodesic ${fmtNumber(result.geodesic.perimeter, 3)} m`
+                      ? ` · geodesic ${fmtNumber(result.geodesic.perimeter, 3)} m`
                       : ''}
-                    {result.ground ? ` Â· ground ${fmtNumber(result.ground.perimeter, 3)} m` : ''}. Bearings
+                    {result.ground ? ` · ground ${fmtNumber(result.ground.perimeter, 3)} m` : ''}. Bearings
                     are clockwise from grid north; azimuths are forward azimuths on WGS 84.
                   </p>
                 </div>
@@ -1704,7 +1816,7 @@ export default function PolygonTool() {
                   {utmEngineReady && geoPoints.length === 0 && parsed.points.length > 0 ? (
                     <Notice tone="warn">
                       The ring could not be projected for the map check. Check the UTM zone and
-                      hemisphere â€” grid results are unaffected.
+                      hemisphere — grid results are unaffected.
                     </Notice>
                   ) : null}
                   {utmEngineError ? (

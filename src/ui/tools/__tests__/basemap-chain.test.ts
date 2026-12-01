@@ -44,14 +44,14 @@ describe('basemap layers', () => {
     }
   });
 
-  it('keeps the Geodesia edge worker in the terrain chain and only there', () => {
+  it('keeps the Alethevis edge worker in the terrain chain and only there', () => {
     const terrainFirst = BASEMAP_LAYERS.terrain.providers[0];
     expect(terrainFirst?.url).toContain('geodesia-proxy.254konzani.workers.dev');
     expect(terrainFirst?.primary).toBe(true);
     const otherChains = [BASEMAP_LAYERS.satellite, BASEMAP_LAYERS.streets].flatMap((layer) =>
       layer.providers.map((provider) => provider.url),
     );
-    expect(otherChains.some((url) => url.includes('geodesia-proxy'))).toBe(false);
+    expect(otherChains.some((url) => url.includes('alethevis-proxy'))).toBe(false);
   });
 
   it('draws Esri place labels over the imagery and no overlay on the others', () => {
@@ -130,7 +130,7 @@ describe('tile provider chain health', () => {
 });
 
 describe('elevation endpoint chain', () => {
-  it('tries the Geodesia edge worker before Open-Meteo', () => {
+  it('tries the Alethevis edge worker before Open-Meteo', () => {
     expect(ELEVATION_ENDPOINTS.length).toBeGreaterThanOrEqual(2);
     expect(ELEVATION_ENDPOINTS[0]).toContain('geodesia-proxy.254konzani.workers.dev');
     expect(ELEVATION_ENDPOINTS[1]).toContain('api.open-meteo.com');

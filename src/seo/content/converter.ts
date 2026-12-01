@@ -117,7 +117,7 @@ export const converterContent: ToolPageContent = {
       a: 'An are is 100 m² — a square ten metres by ten metres — and is purely metric: a hectare is one hundred ares. An acre is 4046.8564224 m², about 40.47 ares, and belongs to the imperial system. The names are similar but the units are not: a hectare is 100 ares and 2.4711 acres, so the two systems meet only through the square metre.',
     },
     {
-      q: 'Can I convert the square footage of a building plan?',
+      q: 'Can the square footage of a building plan be converted?',
       a: 'Yes. Enter the plan figure in square feet as the input unit, or measure the two dimensions in the dimension helper with feet selected, and read the metric area beside it. A building plan is drawn to a stated scale and its room areas are often rounded independently, so treat the plan figure as a rounded area and quote the converted value only to the precision the plan supports.',
     },
   ],

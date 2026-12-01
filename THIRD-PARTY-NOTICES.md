@@ -1,6 +1,6 @@
 # Third-party notices
 
-Geodesia is built on open-source software and open geospatial data. This file records
+Alethevis is built on open-source software and open geospatial data. This file records
 what is bundled, under which licence, and what attribution is required in the shipped
 product. It is documentation, not legal advice.
 
@@ -40,18 +40,19 @@ product. It is documentation, not legal advice.
 | --- | --- | --- |
 | [Esri World Imagery](https://www.arcgis.com/home/item.html?id=10df2279f9684e4a9f6a7f08febac2a9) raster tiles | **Default basemap**, high-resolution aerial imagery (plots and field boundaries legible from zoom 16) | `Imagery © Esri, Maxar, Earthstar Geographics, and the GIS User Community` — rendered in the Leaflet attribution control. Served from `server.arcgisonline.com` without an API key under Esri's public tile terms. |
 | [Esri Reference (World Boundaries and Places)](https://www.arcgis.com/home/item.html?id=2fcb126a2d1b4b0f8b9a5b6b7d2f7b4a) raster tiles | Optional transparent label overlay drawn over the imagery ("Labels" toggle) | `Labels © Esri, HERE, Garmin, OpenStreetMap contributors` — rendered in the Leaflet attribution control. |
-| [Thunderforest](https://www.thunderforest.com/) map tiles (via the Geodesia Cloudflare Worker) | **Terrain** layer, and automatic fallback for the other layers | `Maps © Thunderforest · Data © OpenStreetMap contributors` — rendered in the Leaflet attribution control. The worker is operated by Geodesia and caches tiles at Cloudflare's edge (`Cache-Control: immutable`) so requests do not hit the provider's origin on every view. |
+| [Thunderforest](https://www.thunderforest.com/) map tiles (via the Alethevis Cloudflare Worker) | **Terrain** layer, and automatic fallback for the other layers | `Maps © Thunderforest · Data © OpenStreetMap contributors` — rendered in the Leaflet attribution control. The worker is operated by Alethevis and caches tiles at Cloudflare's edge (`Cache-Control: immutable`) so requests do not hit the provider's origin on every view. |
 | [Esri World Topographic](https://www.arcgis.com/home/item.html?id=67372ff42cd145319639a2e09bcb1b41) raster tiles | Terrain layer's first fallback, and imagery fallback | `Tiles © Esri — Esri, HERE, Garmin, USGS, NGA, and the GIS user community` |
 | [OpenTopoMap](https://opentopomap.org) raster tiles | Terrain layer fallback | `Map data © OpenStreetMap contributors, SRTM · Style © OpenTopoMap (CC-BY-SA)` |
 | [CARTO basemaps](https://carto.com/attributions) (Voyager) | **Streets** layer | `© OpenStreetMap contributors © CARTO` |
-| [OpenStreetMap](https://www.openstreetmap.org/copyright) tiles | Final basemap fallback for the satellite/terrain/streets chains | `© OpenStreetMap contributors`, per the [OSM tile usage policy](https://operations.osmfoundation.org/policies/tiles/). Last resort only; the Geodesia edge cache and the service worker keep traffic away from this endpoint. |
-| [Open-Meteo Elevation API](https://open-meteo.com/en/docs/elevation-api) | Elevation fallback when the Geodesia edge service is unavailable | Free for non-commercial use; data derived from public DEM sources. Attribution shown in the PDF report notes. |
+| [OpenStreetMap](https://www.openstreetmap.org/copyright) tiles | Final basemap fallback for the satellite/terrain/streets chains | `© OpenStreetMap contributors`, per the [OSM tile usage policy](https://operations.osmfoundation.org/policies/tiles/). Last resort only; the Alethevis edge cache and the service worker keep traffic away from this endpoint. |
+| [Open-Meteo Elevation API](https://open-meteo.com/en/docs/elevation-api) | Elevation fallback when the Alethevis edge service is unavailable | Free for non-commercial use; data derived from public DEM sources (Copernicus GLO-90, ~90 m). Attribution shown in the PDF report notes. |
+| [Mapzen / AWS Terrain Tiles](https://registry.opendata.aws/terrain-tiles/) (terrarium PNGs, `elevation-tiles-prod`) | Second-opinion elevation source when the 90 m grid reports a line as flat | Terrain Tiles are assembled from public-domain sources (SRTM, GMTED, NED, ETOPO1) and distributed as open data on AWS Open Data; attribution in the profile status line and report notes. Read client-side from `s3.amazonaws.com`, cached by the service worker. |
 
 The client also installs a service worker (`public/sw.js`) that keeps its own bounded cache of
 map tiles and hashed build assets on the user's device. That cache is local to the browser, is
 never shared, and can be cleared by the user at any time.
 
-Geodesia does not bundle or redistribute map tiles, elevation data or any other third-party
+Alethevis does not bundle or redistribute map tiles, elevation data or any other third-party
 dataset — those are fetched by the browser at run time, by the user's own client.
 
 ## Geodesic algorithms

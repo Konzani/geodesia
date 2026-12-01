@@ -1,5 +1,5 @@
 /**
- * Geodesia — planar polygon geometry
+ * Alethevis — planar polygon geometry
  * ---------------------------------------------------------------------------
  * Gaussian trapezoid ("shoelace") area, perimeter and centroid for local
  * Cartesian coordinates in metres. Coordinates are translated to the first

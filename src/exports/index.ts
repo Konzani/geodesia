@@ -1,5 +1,5 @@
 /**
- * GEODESIA — EXPORT PIPELINE (client-side)
+ * ALETHEVIS — EXPORT PIPELINE (client-side)
  * ===========================================================================
  * Runtime implementation of the frozen contract in `./types.ts`.
  *
@@ -44,8 +44,8 @@ const CSV_MIME = 'text/csv;charset=utf-8';
 const JSON_MIME = 'application/json;charset=utf-8';
 
 const ENGINE = {
-  name: 'Geodesia',
-  url: 'https://geodesia.online',
+  name: 'Alethevis',
+  url: 'https://alethevis.org',
   datum: 'WGS 84',
   ellipsoid: 'WGS 84 (a = 6378137 m, 1/f = 298.257223563)',
 } as const;
@@ -63,13 +63,13 @@ export function timestamp(date: Date = new Date()): string {
 }
 
 /**
- * Suggested filename: `geodesia-<slug>-2026-11-15T00-04-40Z.<ext>`.
+ * Suggested filename: `alethevis-<slug>-2026-11-15T00-04-40Z.<ext>`.
  * The ISO stamp is used verbatim except for `:` (illegal on Windows/macOS).
  */
 export function exportFilename(slug: string, ext: string, date: Date = new Date()): string {
   const stamp = timestamp(date).replace(/:/g, '-');
   const suffix = ext.replace(/^\.+/, '').toLowerCase() || 'dat';
-  return `geodesia-${slugify(slug) || 'report'}-${stamp}.${suffix}`;
+  return `alethevis-${slugify(slug) || 'report'}-${stamp}.${suffix}`;
 }
 
 /** Lower-case kebab slug, diacritics folded, bounded length. */
@@ -235,7 +235,7 @@ export function buildVerification<T>(
   results: T,
 ): VerificationEnvelope<T> {
   return {
-    schema: 'geodesia.report/v1',
+    schema: 'alethevis.report/v1',
     tool: args.tool,
     title: args.title,
     generatedAt: timestamp(args.generatedAt),

@@ -1,5 +1,5 @@
 /**
- * GEODESIA — MATHEMATICAL CORE CONTRACT
+ * ALETHEVIS — MATHEMATICAL CORE CONTRACT
  * ---------------------------------------------------------------------------
  * This file is the frozen public surface of `/src/math/`. UI and export code
  * must code against these types and signatures only.

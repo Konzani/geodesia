@@ -65,20 +65,22 @@ const schemaDoc = schemas.length > 0 ? graph(...schemas) : null;
 ---
 
 <!doctype html>
-<html lang={SITE.lang} dir="ltr">
+<html lang={SITE.lang} dir="ltr" data-theme="dark">
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
 
-    <!-- theme must resolve before first paint to avoid a flash -->
+    <!-- Theme must resolve before first paint to avoid a flash. Dark is the
+         brand default: the system preference is deliberately not consulted, so
+         every new visitor lands on the instrument-slate presentation. Only an
+         explicit, stored opt-in switches to the light survey-paper theme. -->
     <script is:inline>
       (() => {
         try {
-          const stored = localStorage.getItem('geodesia-theme');
-          const system = window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
-          document.documentElement.dataset.theme = stored === 'dark' || stored === 'light' ? stored : system;
+          const stored = localStorage.getItem('alethevis-theme');
+          document.documentElement.dataset.theme = stored === 'light' ? 'light' : 'dark';
         } catch (error) {
-          document.documentElement.dataset.theme = 'light';
+          document.documentElement.dataset.theme = 'dark';
         }
       })();
     </script>
@@ -89,9 +91,8 @@ const schemaDoc = schemas.length > 0 ? graph(...schemas) : null;
     {canonical && <link rel="canonical" href={canonical} />}
     <meta name="robots" content={noindex ? 'noindex,follow' : 'index,follow,max-image-preview:large,max-snippet:-1'} />
     <meta name="author" content={SITE.name} />
-    <meta name="theme-color" content={SITE.themeColor} media="(prefers-color-scheme: dark)" />
-    <meta name="theme-color" content="#F6F3EC" media="(prefers-color-scheme: light)" />
-    <meta name="color-scheme" content="light dark" />
+    <meta name="theme-color" content={SITE.themeColor} />
+    <meta name="color-scheme" content="dark light" />
 
     <!-- Open Graph -->
     <meta property="og:type" content={ogType} />
@@ -115,8 +116,8 @@ const schemaDoc = schemas.length > 0 ? graph(...schemas) : null;
 
     <!-- icons + manifest -->
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
-    <link rel="icon" href="/brand/geodesia-mark-32.png" sizes="32x32" type="image/png" />
-    <link rel="apple-touch-icon" href="/brand/geodesia-apple-180.png" sizes="180x180" />
+    <link rel="icon" href="/brand/alethevis-mark-32.png" sizes="32x32" type="image/png" />
+    <link rel="apple-touch-icon" href="/brand/alethevis-apple-180.png" sizes="180x180" />
     <link rel="manifest" href="/site.webmanifest" />
     <link rel="sitemap" href="/sitemap.xml" type="application/xml" />
 

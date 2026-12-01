@@ -1,5 +1,5 @@
 /**
- * Geodesia — mathematical core public surface
+ * Alethevis — mathematical core public surface
  * ---------------------------------------------------------------------------
  * Re-exports the frozen contract in `./types` together with the concrete
  * implementations. Import everything from `src/math` (or `@/math`): the

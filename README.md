@@ -1,17 +1,37 @@
-# Geodesia
+# Alethevis
 
 **Spatial instruments for land surveyors, computed in the browser.**
-Live at **[geodesia.online](https://geodesia.online)**.
+Live at **[alethevis.org](https://alethevis.org)**.
 
-Geodesia is the hub and master landing page for a decoupled ecosystem of single-purpose
+Alethevis is the hub and master landing page for a decoupled ecosystem of single-purpose
 spatial applications. It hosts three client-side surveying instruments and links the
 platform's micro-apps, which keep their own subdomains and release cadence:
 
 | Application | Host | Status |
 | --- | --- | --- |
-| **Geodesia Core** (this repo) — terrain profile, polygon area, land units | `geodesia.online` | live |
-| **TerraFact** (published as Land IQ) — crop suitability on browser-local Cloud Optimized GeoTIFFs | `landiq.geodesia.online` | beta |
-| **MethodFlow** — thesis methodology diagrams → LaTeX/TikZ, Word, Mermaid | `methodflow.geodesia.online` | live |
+| **Alethevis Core** (this repo) — terrain profile, polygon area, land units | `alethevis.org` | live |
+| **TerraFact** — land suitability and environmental intelligence, part of the LandIQ ecosystem | `terrafact.alethevis.org` | beta |
+| **MethodFlow** — research-methodology diagrams → LaTeX/TikZ, Word, Mermaid | `methodflow.alethevis.org` | live |
+
+---
+
+## Domains and redirects
+
+- **Canonical host:** `https://alethevis.org` (apex). Every page's canonical link, Open Graph
+  URL, sitemap entry and JSON-LD `url` is built from it, so a host change is a one-line change
+  in `src/seo/site.ts` plus `astro.config.mjs`.
+- **`www.alethevis.org`** is 301-redirected to the apex by `vercel.json` (`redirects` block),
+  so both hostnames resolve to one canonical URL.
+- **Product subdomains:** `terrafact.alethevis.org` and `methodflow.alethevis.org` are separate
+  Vercel projects/DNS records; this repository only links to them.
+- **Legacy domains** are not referenced by this codebase. They are retired with permanent 301s
+  at the Cloudflare edge (host → `alethevis.org`, path and query preserved), so old bookmarks
+  and indexed URLs land on the equivalent page here.
+
+The only remaining legacy name in the source is the deployed Cloudflare Worker hostname that
+serves tiles and elevation samples. It is infrastructure, not copy: renaming the worker is a
+single constant in `src/ui/tools/basemap.ts` (then the CSP in `vercel.json`, the
+service-worker tile allow-list and the QA allow-list).
 
 ---
 
@@ -46,10 +66,10 @@ the browser tab from the numbers you enter.
 Every tool exports three artefacts, all generated client-side:
 
 - **CSV** — UTF-8 BOM, RFC 4180 quoting, self-describing column headers with units.
-- **JSON** — verification envelope under the `geodesia.report/v1` schema, carrying the
+- **JSON** — verification envelope under the `alethevis.report/v1` schema, carrying the
   method statement, parameters and an ISO-8601 UTC timestamp.
 - **PDF** — an A4 field report typeset with [`pdf-lib`](https://pdf-lib.js.org/), with the
-  Geodesia mark drawn as vector primitives, hairline rules, paginated tables and
+  Alethevis mark drawn as vector primitives, hairline rules, paginated tables and
   `Page n of m` footers.
 
 ---
@@ -83,18 +103,23 @@ self-hosted IBM Plex.
 
 ### Basemap and tile caching
 
-Map tiles come from the **Geodesia edge tile service** (a Cloudflare Worker that proxies a
-Thunderforest topo style over OpenStreetMap data, `Cache-Control: immutable`, CORS `*`). The
-worker, not a third-party free tier, absorbs traffic: tiles are cached at Cloudflare's edge for
-a year. If it is unreachable the map falls back in order to Esri World Topographic, CARTO
-Positron and OpenStreetMap.
+The map opens on **satellite imagery** (Esri World Imagery, native zoom 19, upscaled to 21), so
+field boundaries and plots are legible from zoom 16. A switcher offers **Terrain** and
+**Streets** as well. The terrain layer starts at the **Alethevis edge tile service** (a Cloudflare
+Worker proxying a Thunderforest topo style over OpenStreetMap data, `Cache-Control: immutable`,
+CORS `*`); that worker, not a third-party free tier, absorbs the traffic because tiles are cached
+at Cloudflare's edge for a year. Each layer has its own ordered fallback chain (Esri World
+Topographic, OpenTopoMap, CARTO Voyager, OpenStreetMap).
 
 On top of that, `public/sw.js` installs a bounded service-worker cache
-(`geodesia-tiles-v4`, 1500 tiles; `geodesia-assets-v4`, 120 assets) with cache-first
+(`alethevis-tiles-v7`, 1500 tiles; `alethevis-assets-v7`, 120 assets) with cache-first
 semantics for tiles and hashed build assets, and network-first for HTML navigations so a deploy
 is picked up immediately. A returning visitor answers map requests from their own disk before
-the network is touched. Elevation sampling uses the same edge service first, with Open-Meteo
-direct as the fallback, batched at 100 coordinates per request and memoised per session.
+the network is touched. Elevation sampling uses the edge service and Open-Meteo (the ~90 m
+Copernicus grid), batched at 100 coordinates per request and memoised per session. When that
+grid reports a line as perfectly flat, the browser also samples the finer terrarium DEM
+(Mapzen/AWS terrain tiles, ~30 m) so a valley floor and a genuinely level line are reported
+differently — and if both grids agree the line is flat, the instrument says so.
 
 ### Why static pre-rendering
 
@@ -133,7 +158,7 @@ The identity is built for spatial engineers, not for a SaaS pitch deck.
 Type: **IBM Plex Sans** (UI) and **IBM Plex Mono** (every figure, coordinate and label),
 self-hosted WOFF2, latin subset.
 
-**The channel mark** (`public/brand/geodesia-mark.svg`) is the cartographic symbol for a
+**The channel mark** (`public/brand/alethevis-mark.svg`) is the cartographic symbol for a
 triangulation station — a triangle with a station dot — set on a basalt tile over a hairline
 graticule. It is drawn on a 48-unit grid, uses two colours, and stays legible at 16 px.
 It appears inline in the header, in the footer, as the favicon, in the app manifest and in
@@ -167,21 +192,21 @@ Node **≥ 22.23.4** is required (Astro 7 and Vite). A `.nvmrc` is included, and
 # 1. from this directory, initialise the repository
 git init -b main
 git add -A
-git commit -m "feat: Geodesia — client-side surveying instruments, ecosystem hub and SEO layer"
+git commit -m "feat: Alethevis — client-side surveying instruments, ecosystem hub and SEO layer"
 
 # 2. create the GitHub repository, then wire the remote
-#    (repo name: geodesia — the flagship hub for geodesia.online)
-git remote add origin https://github.com/<your-github-username>/geodesia.git
+#    (repo name: alethevis — the flagship hub for alethevis.org)
+git remote add origin https://github.com/<your-github-username>/alethevis.git
 git push -u origin main
 ```
 
 Then on Vercel:
 
-1. **Add New → Project → Import** the `geodesia` repository.
+1. **Add New → Project → Import** the `alethevis` repository.
 2. Framework preset is detected as **Astro**; build command `npm run build`, output
    directory `dist`. Leave the rest at defaults — `vercel.json` already sets `cleanUrls`,
    `trailingSlash: false`, immutable asset caching and the security headers.
-3. **Settings → Domains** → add `geodesia.online` and `www.geodesia.online`; set the apex as
+3. **Settings → Domains** → add `alethevis.org` and `www.alethevis.org`; set the apex as
    the primary redirect target and point DNS at Vercel (`A 76.76.21.21` for the apex, or the
    `CNAME` Vercel shows for `www`).
 4. Point the ecosystem subdomains (`landiq.`, `methodflow.`) at their own Vercel projects —
@@ -197,7 +222,7 @@ clean clone.
 Geodesic calculations use WGS 84 with `a = 6 378 137 m` and `1/f = 298.257223563`.
 Planar calculations treat `X, Y` as a grid in metres with no implied projection. Map-mode
 elevations are sampled from a global bare-earth elevation surface and are *not* survey
-accuracy; for design work, upload your own reduced levels. Geodesia is a planning,
+accuracy; for design work, upload your own reduced levels. Alethevis is a planning,
 verification and coursework instrument — it is not a substitute for a licensed surveyor's
 adjudicated boundary survey.
 

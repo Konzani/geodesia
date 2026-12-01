@@ -1,5 +1,5 @@
 /**
- * GEODESIA — Land Area & Unit Converter instrument.
+ * ALETHEVIS — Land Area & Unit Converter instrument.
  *
  * Simplified, plain-language flow in three steps:
  *   1 Type the area
@@ -204,7 +204,7 @@ export default function ConverterTool() {
           group: row.group,
         })),
         [
-          'Geodesia — Land Area & Unit Converter',
+          'Alethevis — Land Area & Unit Converter',
           `Input: ${fmtNumber(numericValue ?? 0, 6)} ${fromDefinition?.symbol ?? ''}`,
           'All values are exact conversions from the input magnitude.',
         ],

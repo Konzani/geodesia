@@ -1,5 +1,5 @@
 /**
- * GEODESIA — hand-rolled SVG elevation profile chart.
+ * ALETHEVIS — hand-rolled SVG elevation profile chart.
  *
  * No chart library: an area + line profile over a distance axis, slope shading
  * bands derived from the same thresholds as the terrain classification, a hover

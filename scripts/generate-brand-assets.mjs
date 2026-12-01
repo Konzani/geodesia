@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * GEODESIA — brand asset generator
+ * ALETHEVIS — brand asset generator
  * ---------------------------------------------------------------------------
  * Produces the raster derivatives of the permanent channel mark and the Open
  * Graph social preview card. Run once and commit the output; the Vercel build
@@ -26,7 +26,9 @@ import sharp from 'sharp';
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const brandDir = join(root, 'public', 'brand');
 const ogDir = join(root, 'public', 'og');
-const MARK = join(brandDir, 'geodesia-mark.svg');
+const MARK = join(brandDir, 'alethevis-mark.svg');
+/** Persistent headless-browser profile: a fresh one costs a minute of first-run setup. */
+const PROFILE_DIR = join(tmpdir(), 'alethevis-brand-profile');
 
 const written = [];
 const note = (line) => {
@@ -44,10 +46,10 @@ async function buildIcons() {
   console.log('Icons from the channel mark…');
   const mark = await readFile(MARK);
   const targets = [
-    { file: 'geodesia-mark-32.png', size: 32 },
-    { file: 'geodesia-mark-192.png', size: 192 },
-    { file: 'geodesia-mark-512.png', size: 512 },
-    { file: 'geodesia-apple-180.png', size: 180 },
+    { file: 'alethevis-mark-32.png', size: 32 },
+    { file: 'alethevis-mark-192.png', size: 192 },
+    { file: 'alethevis-mark-512.png', size: 512 },
+    { file: 'alethevis-apple-180.png', size: 180 },
   ];
   for (const { file, size } of targets) {
     const out = join(brandDir, file);
@@ -71,15 +73,16 @@ const BROWSERS = [
 ];
 
 function findBrowser() {
-  if (process.env.GEODESIA_BROWSER && existsSync(process.env.GEODESIA_BROWSER)) {
-    return process.env.GEODESIA_BROWSER;
+  if (process.env.ALETHEVIS_BROWSER && existsSync(process.env.ALETHEVIS_BROWSER)) {
+    return process.env.ALETHEVIS_BROWSER;
   }
   return BROWSERS.find((candidate) => existsSync(candidate)) ?? null;
 }
 
 /** Copy the card + webfonts into a space-free temp directory so file:// URLs work. */
+/* ------------------------------------------------------------------ card */
 async function stageCard() {
-  const stage = join(tmpdir(), `geodesia-og-${Date.now()}`);
+  const stage = join(tmpdir(), `alethevis-og-${Date.now()}`);
   await mkdir(join(stage, 'fonts'), { recursive: true });
   const html = await readFile(join(root, 'scripts', 'og-card.html'), 'utf8');
   const fontFiles = [
@@ -107,7 +110,7 @@ async function stageCard() {
  * Chromium headless on Windows happily outlives its parent, so we never wait on
  * the child's exit code alone.
  */
-function runBrowser(binary, args, outputPath, timeoutMs = 45_000) {
+function runBrowser(binary, args, outputPath, timeoutMs = 90_000) {
   return new Promise((resolvePromise) => {
     let child;
     try {
@@ -172,8 +175,9 @@ async function screenshotCard() {
     return null;
   }
   const { stage, target } = await stageCard();
-  const out = join(ogDir, 'geodesia-og.png');
+  const out = join(ogDir, 'alethevis-og.png');
   await rm(out, { force: true }).catch(() => {});
+  await mkdir(PROFILE_DIR, { recursive: true });
   const fileUrl =
     'file:///' +
     target
@@ -186,6 +190,8 @@ async function screenshotCard() {
     '--headless=new',
     '--disable-gpu',
     '--hide-scrollbars',
+    // allow the staged file:// page to load the copied IBM Plex WOFF2 faces
+    '--allow-file-access-from-files',
     '--no-first-run',
     '--no-default-browser-check',
     '--disable-extensions',
@@ -195,7 +201,7 @@ async function screenshotCard() {
     '--force-device-scale-factor=1',
     '--window-size=1200,630',
     '--screenshot=' + out,
-    '--user-data-dir=' + join(stage, 'profile'),
+    '--user-data-dir=' + PROFILE_DIR,
     fileUrl,
   ];
   console.log(`  browser: ${basename(browser)}`);
@@ -213,74 +219,106 @@ async function screenshotCard() {
   return out;
 }
 
-/** Deterministic, font-fallback vector version of the card (sharp → PNG). */
-async function rasteriseFallback() {
-  const mark = await readFile(MARK);
-  const markDataUri = `data:image/svg+xml;base64,${mark.toString('base64')}`;
-  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" viewBox="0 0 1200 630">
+/**
+ * Deterministic, font-fallback vector twin of the social card.
+ * Dark slate ground, off-white + brass marks, hairline graticule, flat fills
+ * only — no gradients and no glow anywhere in the card.
+ */
+function cardSvg(markDataUri) {
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" viewBox="0 0 1200 630">
   <defs>
-    <pattern id="grid" width="40" height="40" patternUnits="userSpaceOnUse">
-      <path d="M40 0H0V40" fill="none" stroke="rgba(11,15,14,0.045)" stroke-width="1"/>
+    <pattern id="graticule" width="40" height="40" patternUnits="userSpaceOnUse">
+      <path d="M40 0H0V40" fill="none" stroke="rgba(232,228,217,0.05)" stroke-width="1"/>
     </pattern>
   </defs>
-  <rect width="1200" height="630" fill="#F6F3EC"/>
-  <rect width="1200" height="630" fill="url(#grid)"/>
-  <rect x="28.5" y="28.5" width="1143" height="573" fill="none" stroke="rgba(11,15,14,0.14)"/>
 
-  <image href="${markDataUri}" x="86" y="78" width="54" height="54"/>
-  <text x="154" y="116" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="32" font-weight="600" letter-spacing="-0.8" fill="#0E1413">Geodesia</text>
-  <line x1="322" y1="92" x2="322" y2="112" stroke="rgba(11,15,14,0.22)"/>
-  <text x="338" y="109" font-family="Consolas, monospace" font-size="10.5" letter-spacing="1.7" fill="#4B5C55">SPATIAL INSTRUMENTS</text>
-  <text x="1114" y="97" font-family="Consolas, monospace" font-size="10.5" letter-spacing="1.5" text-anchor="end" fill="#68796F">WGS 84 · CLIENT-SIDE EXECUTION</text>
+  <!-- ground + hairline graticule -->
+  <rect width="1200" height="630" fill="#0B1426"/>
+  <rect width="1200" height="630" fill="url(#graticule)"/>
 
-  <text x="86" y="262" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="52" font-weight="600" letter-spacing="-2" fill="#0E1413">Terrain. Area. Units.</text>
-  <text x="86" y="326" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="52" font-weight="600" letter-spacing="-2" fill="#C0451E">Computed in the browser.</text>
-  <text x="86" y="384" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="17" fill="#35443F">Elevation cross-sections, parcel areas from coordinates, and cadastral</text>
-  <text x="86" y="409" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="17" fill="#35443F">unit conversion. Verified geodesic maths, CSV/JSON/PDF, no account.</text>
-
-  <g transform="translate(700,316)">
-    <text x="0" y="-6" font-family="Consolas, monospace" font-size="9" letter-spacing="1.4" fill="#68796F">FIG. 1 — CROSS-SECTION</text>
-    <g stroke="rgba(11,15,14,0.09)" stroke-width="1">
-      <line x1="0" y1="34" x2="414" y2="34"/><line x1="0" y1="72" x2="414" y2="72"/>
-      <line x1="0" y1="110" x2="414" y2="110"/><line x1="0" y1="148" x2="414" y2="148"/>
-    </g>
-    <path d="M0 148 L22 140 L44 142 L66 130 L88 118 L110 97 L132 90 L154 76 L176 61 L198 40 L216 24 L238 42 L260 55 L282 69 L304 82 L326 94 L348 106 L370 117 L392 122 L414 127 L414 178 L0 178 Z" fill="rgba(46,111,104,0.12)"/>
-    <path d="M0 148 L22 140 L44 142 L66 130 L88 118 L110 97 L132 90 L154 76 L176 61 L198 40 L216 24 L238 42 L260 55 L282 69 L304 82 L326 94 L348 106 L370 117 L392 122 L414 127" fill="none" stroke="#2E6F68" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
-    <circle cx="216" cy="24" r="4" fill="#C0451E"/>
-    <line x1="216" y1="18" x2="216" y2="4" stroke="#C0451E"/>
-    <text x="230" y="8" font-family="Consolas, monospace" font-size="9" letter-spacing="1" fill="#C0451E">2148 m</text>
-    <line x1="0" y1="178" x2="414" y2="178" stroke="rgba(11,15,14,0.32)"/>
+  <!-- survey frame with corner ticks -->
+  <rect x="28.5" y="28.5" width="1143" height="573" fill="none" stroke="rgba(232,228,217,0.16)"/>
+  <g fill="none" stroke="rgba(232,228,217,0.55)">
+    <path d="M28 39V28H39"/><path d="M1161 28H1172V39"/>
+    <path d="M28 591V602H39"/><path d="M1172 591V602H1161"/>
   </g>
 
-  <line x1="86" y1="512" x2="1114" y2="512" stroke="rgba(11,15,14,0.14)"/>
-  <g font-family="Consolas, monospace" font-size="11" letter-spacing="1.2" fill="#26322E">
-    <text x="86" y="540"><tspan fill="#C0451E">01</tspan>  TERRAIN PROFILE</text>
-    <text x="286" y="540"><tspan fill="#C0451E">02</tspan>  POLYGON AREA</text>
-    <text x="476" y="540"><tspan fill="#C0451E">03</tspan>  LAND UNITS</text>
-    <text x="1114" y="540" text-anchor="end" letter-spacing="1.0" fill="#0E1413">geodesia.online</text>
+  <!-- brand row -->
+  <image href="${markDataUri}" x="86" y="78" width="54" height="54"/>
+  <text x="154" y="116" font-family="Consolas, 'Liberation Mono', monospace" font-size="27" font-weight="500" letter-spacing="3.6" fill="#E8E4D9">ALETHEVIS</text>
+  <line x1="352" y1="92" x2="352" y2="118" stroke="rgba(232,228,217,0.22)"/>
+  <text x="368" y="110" font-family="Consolas, 'Liberation Mono', monospace" font-size="11.5" letter-spacing="2.1" fill="#A6AFBE">SPATIAL INSTRUMENTS</text>
+  <g font-family="Consolas, 'Liberation Mono', monospace" font-size="10.5" letter-spacing="1.4" text-anchor="end" fill="#A6AFBE">
+    <text x="1114" y="97">WGS 84</text>
+    <text x="1114" y="117">CLIENT-SIDE EXECUTION</text>
+  </g>
+
+  <!-- headline -->
+  <text x="86" y="262" font-family="'Segoe UI', Helvetica, Arial, sans-serif" font-size="54" font-weight="600" letter-spacing="-1.7" fill="#E8E4D9">Terrain, area and units —</text>
+  <text x="86" y="319" font-family="'Segoe UI', Helvetica, Arial, sans-serif" font-size="54" font-weight="600" letter-spacing="-1.7" fill="#B08D3F">computed in the browser.</text>
+  <g font-family="'Segoe UI', Helvetica, Arial, sans-serif" font-size="17" fill="#C2C7CF">
+    <text x="86" y="376">Elevation cross-sections, parcel areas from coordinates, and land</text>
+    <text x="86" y="401">unit conversion. Verified geodesic maths, CSV/JSON/PDF export.</text>
+  </g>
+
+  <!-- instrument figure -->
+  <text x="726" y="139" font-family="Consolas, 'Liberation Mono', monospace" font-size="9.5" letter-spacing="1.5" fill="#7E8CA3">FIG. 1 — CROSS-SECTION</text>
+  <g transform="translate(726,122)">
+    <g stroke="rgba(232,228,217,0.10)" stroke-width="1">
+      <line x1="0" y1="40" x2="430" y2="40"/><line x1="0" y1="80" x2="430" y2="80"/>
+      <line x1="0" y1="120" x2="430" y2="120"/><line x1="0" y1="160" x2="430" y2="160"/>
+    </g>
+    <path d="M0 160 L22 152 L45 154 L68 143 L90 132 L112 112 L135 106 L158 93 L180 79 L203 59 L225 44 L248 62 L270 74 L293 87 L315 100 L338 111 L360 122 L383 128 L405 133 L430 138 L430 190 L0 190 Z" fill="rgba(169,188,203,0.12)"/>
+    <path d="M0 160 L22 152 L45 154 L68 143 L90 132 L112 112 L135 106 L158 93 L180 79 L203 59 L225 44 L248 62 L270 74 L293 87 L315 100 L338 111 L360 122 L383 128 L405 133 L430 138" fill="none" stroke="#A9BCCB" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+    <circle cx="225" cy="44" r="4" fill="#B08D3F"/>
+    <line x1="225" y1="38" x2="225" y2="24" stroke="#B08D3F"/>
+    <text x="225" y="18" text-anchor="middle" font-family="Consolas, 'Liberation Mono', monospace" font-size="9.5" letter-spacing="0.9" fill="#B08D3F">2 148 m</text>
+    <line x1="0" y1="190" x2="430" y2="190" stroke="rgba(232,228,217,0.38)"/>
+    <text x="0" y="184" font-family="Consolas, 'Liberation Mono', monospace" font-size="9.5" fill="#7E8CA3">A</text>
+    <text x="430" y="184" text-anchor="end" font-family="Consolas, 'Liberation Mono', monospace" font-size="9.5" fill="#7E8CA3">B</text>
+  </g>
+
+  <!-- instrument index -->
+  <line x1="86" y1="512" x2="1114" y2="512" stroke="rgba(232,228,217,0.14)"/>
+  <g font-family="Consolas, 'Liberation Mono', monospace" font-size="11.5" letter-spacing="1.3" fill="#C2C7CF">
+    <text x="86" y="540"><tspan fill="#B08D3F">01</tspan>  TERRAIN PROFILE</text>
+    <text x="286" y="540"><tspan fill="#B08D3F">02</tspan>  POLYGON AREA</text>
+    <text x="476" y="540"><tspan fill="#B08D3F">03</tspan>  LAND UNITS</text>
+    <text x="1114" y="540" text-anchor="end" letter-spacing="1.1" fill="#E8E4D9">alethevis.org</text>
   </g>
 </svg>`;
-  const out = join(ogDir, 'geodesia-og.png');
-  await writeFile(join(ogDir, 'geodesia-og.svg'), svg, 'utf8');
+}
+
+/** Write the vector twin so the SVG source can never drift from the raster. */
+async function writeCardSvg() {
+  const mark = await readFile(MARK);
+  const svg = cardSvg(`data:image/svg+xml;base64,${mark.toString('base64')}`);
+  await writeFile(join(ogDir, 'alethevis-og.svg'), svg, 'utf8');
+  note('alethevis-og.svg (vector twin, 1200×630)');
+  return svg;
+}
+
+async function rasteriseCard(svg) {
+  const out = join(ogDir, 'alethevis-og.png');
   await sharp(Buffer.from(svg)).png({ compressionLevel: 9 }).toFile(out);
   return out;
 }
 
 async function buildOG() {
   console.log('Open Graph card…');
-  const skipBrowser = process.env.GEODESIA_SKIP_BROWSER === '1';
+  const svg = await writeCardSvg();
+  const skipBrowser = process.env.ALETHEVIS_SKIP_BROWSER === '1';
   let out = skipBrowser ? null : await screenshotCard();
   if (!out) {
     console.log('  using deterministic vector rasterisation');
-    out = await rasteriseFallback();
-  } else {
-    // keep the HTML twin for design review
-    const svgSource = await readFile(join(root, 'scripts', 'og-card.html'), 'utf8');
-    await writeFile(join(ogDir, 'geodesia-og.svg.source.html'), svgSource, 'utf8');
+    out = await rasteriseCard(svg);
   }
+  // The HTML card source stays at scripts/og-card.html for design review; it is
+  // deliberately not copied under public/, because everything there ships and an
+  // .html file inside dist/ would be treated as a route by the output audit.
   const size = await stat(out);
   const meta = await sharp(out).metadata();
-  note(`geodesia-og.png (${meta.width}×${meta.height}, ${(size.size / 1024).toFixed(1)} KB)`);
+  note(`alethevis-og.png (${meta.width}×${meta.height}, ${(size.size / 1024).toFixed(1)} KB)`);
 }
 
 await ensureDirs();

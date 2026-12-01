@@ -1,5 +1,5 @@
 /**
- * Geodesia — polygon area engine (v2: grid · geodesic · ground)
+ * Alethevis — polygon area engine (v2: grid · geodesic · ground)
  * ---------------------------------------------------------------------------
  * Restores the legacy polygon-area methodology on top of the built-in UTM
  * projection engine (order-6 Krüger series, no external dependency):

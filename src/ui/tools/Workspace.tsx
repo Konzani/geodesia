@@ -1,5 +1,5 @@
 /**
- * GEODESIA — instrument workspace shell.
+ * ALETHEVIS — instrument workspace shell.
  *
  * The single island mounted by every page: a real WAI-ARIA tablist with roving
  * tabindex, arrow/Home/End keyboard navigation, optional URL-hash deep links.
@@ -23,6 +23,13 @@ export type WorkspaceTab = 'terrain' | 'polygon' | 'converter';
 export interface WorkspaceProps {
   /** Tab shown before any URL hash is applied. Defaults to `terrain`. */
   initialTab?: WorkspaceTab;
+  /**
+   * Show the instrument tab strip. The hub keeps it; a dedicated tool page
+   * hides it, because there the page itself is the instrument and a second
+   * navigation layer (plus a `#tab` hash that disagrees with the route) only
+   * confuses the reader and duplicates the header menu.
+   */
+  showTabs?: boolean;
 }
 
 interface TabDefinition {
@@ -45,7 +52,7 @@ function isWorkspaceTab(value: string): value is WorkspaceTab {
   return TABS.some((tab) => tab.id === value);
 }
 
-export default function Workspace({ initialTab = 'terrain' }: WorkspaceProps) {
+export default function Workspace({ initialTab = 'terrain', showTabs = true }: WorkspaceProps) {
   const [active, setActive] = useState<WorkspaceTab>(initialTab);
   // Instruments mount on first use (state is kept after that), so hidden tabs
   // never initialise a Leaflet map or fetch anything before they are opened.
@@ -69,6 +76,7 @@ export default function Workspace({ initialTab = 'terrain' }: WorkspaceProps) {
 
   // Deep link: #terrain / #polygon / #converter, kept in sync both ways.
   useEffect(() => {
+    if (!showTabs) return;
     const readHash = () => {
       const hash = window.location.hash.replace(/^#/, '');
       if (isWorkspaceTab(hash)) {
@@ -79,7 +87,7 @@ export default function Workspace({ initialTab = 'terrain' }: WorkspaceProps) {
     readHash();
     window.addEventListener('hashchange', readHash);
     return () => window.removeEventListener('hashchange', readHash);
-  }, []);
+  }, [showTabs]);
 
   const selectTab = (tab: WorkspaceTab) => {
     ensureMounted(tab);
@@ -128,6 +136,7 @@ export default function Workspace({ initialTab = 'terrain' }: WorkspaceProps) {
 
   return (
     <div className="workspace__frame" data-active-tab={active}>
+      {showTabs ? (
       <div className="workspace__topbar">
         <div className="tabs" role="tablist" aria-label="Survey instruments" aria-orientation="horizontal">
           {TABS.map((tab) => (
@@ -168,6 +177,7 @@ export default function Workspace({ initialTab = 'terrain' }: WorkspaceProps) {
           <span>Client-side</span>
         </div>
       </div>
+      ) : null}
 
       {TABS.map((tab) => (
         <div

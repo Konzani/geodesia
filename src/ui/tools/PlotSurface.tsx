@@ -1,5 +1,5 @@
 /**
- * GEODESIA — white graph plotting surface ("coordinate sheet").
+ * ALETHEVIS — white graph plotting surface ("coordinate sheet").
  *
  * The engineering drawing the legacy calculator showed for grid work: a white
  * sheet with a fine graph grid, auto-scaled metre ticks and labelled axes, the

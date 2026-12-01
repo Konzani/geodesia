@@ -1,5 +1,5 @@
 /**
- * GEODESIA — Terrain Profile instrument (the default workspace view).
+ * ALETHEVIS — Terrain Profile instrument (the default workspace view).
  *
  * Simplified, map-first UX: the map stage owns ≥70% of the workspace and the
  * flow is three plain-language steps —
@@ -12,7 +12,7 @@
  *   - two points A → B (map clicks, or typed coordinates);
  *   - an uploaded CSV / TXT / TSV / XLSX table (distance+elevation or lat/lon+elevation).
  *
- * Elevations come from the configured elevation endpoint chain (Geodesia edge
+ * Elevations come from the configured elevation endpoint chain (Alethevis edge
  * worker first, then Open-Meteo; batched, cached, retried) with an explicit,
  * designed failure state that keeps uploaded data usable. Every rendered number
  * goes through `src/math/format`; heavy libraries are never imported here.
@@ -54,7 +54,9 @@ import { MapCanvas } from './MapCanvas';
 import type { BasemapChange, MapCanvasApi, MapMarker } from './MapCanvas';
 import { MAP_DEFAULT_VIEW } from './basemap';
 import { ProfileChart } from './ProfileChart';
-import { describeElevationEndpoint, fetchElevations } from './elevation';
+/* The elevation engine (DEM sampler + JSON fallback chain) is loaded on first
+   use — it is only needed once the reader actually asks for a profile, so it
+   stays out of the first-load bundle. */
 import {
   IconDownload,
   IconFile,
@@ -310,7 +312,8 @@ export default function TerrainTool() {
 
     void (async () => {
       try {
-        const result = await fetchElevations(pathPoints, {
+        const { fetchTerrainElevations } = await import('./elevation');
+        const result = await fetchTerrainElevations(pathPoints, {
           signal: controller.signal,
           onProgress: (progress) => {
             if (!cancelled) setFetchProgress({ completed: progress.completed, total: progress.total });
@@ -321,15 +324,10 @@ export default function TerrainTool() {
         const { values, filled } = fillMissingElevations(result.elevations);
         const samples = buildProfileFromPath(pathPoints, values);
         const finalSample = samples[samples.length - 1];
-        const nextWarnings: string[] = [];
+        const nextWarnings: string[] = [...result.warnings];
         if (filled > 0) {
           nextWarnings.push(
             `${fmtNumber(filled, 0)} of ${fmtNumber(pathPoints.length, 0)} sample elevations were unavailable and have been interpolated between neighbouring stations.`,
-          );
-        }
-        if (result.failedBatches > 0) {
-          nextWarnings.push(
-            `${fmtNumber(result.failedBatches, 0)} elevation request${result.failedBatches === 1 ? '' : 's'} failed after retries.`,
           );
         }
         if (cancelled) return;
@@ -337,8 +335,8 @@ export default function TerrainTool() {
         setRawSamples(samples);
         setWarnings(nextWarnings);
         setPhase('ready');
-        const elevationLabel = describeElevationEndpoint(result.endpoint);
-        setElevationSource(result.endpoint === null ? null : elevationLabel);
+        const elevationLabel = result.label;
+        setElevationSource(elevationLabel);
         setStatusMessage(
           `Profile ready: ${fmtNumber(samples.length, 0)} stations over ${fmtLength(finalSample?.distance ?? 0, 'km')} · elevations via ${elevationLabel}.`,
         );
@@ -659,7 +657,7 @@ export default function TerrainTool() {
   /**
    * Raw numeric results for the JSON verification artefact. Formats are only
    * added under `formatted` so the verification document stays machine-checkable
-   * under `geodesia.report/v1`.
+   * under `alethevis.report/v1`.
    */
   const rawProfileResults = () => {
     if (!profile) return null;
@@ -738,10 +736,10 @@ export default function TerrainTool() {
             longitude: row.longitude,
           })),
           [
-            'Geodesia — Terrain Profile',
+            'Alethevis — Terrain Profile',
             `Source: ${sourceLabel}`,
             `Generated: ${timestamp()}`,
-            'Method: WGS 84 geodesic line sampling; elevations from the Geodesia edge / Open-Meteo chain',
+            'Method: WGS 84 geodesic line sampling; elevations from the Alethevis edge / Open-Meteo chain',
           ],
         );
       } else if (kind === 'json') {
@@ -751,7 +749,7 @@ export default function TerrainTool() {
             {
               tool: 'Terrain Profile',
               title: 'Terrain elevation profile',
-              method: 'WGS 84 geodesic line sampling; elevations from the Geodesia edge / Open-Meteo chain',
+              method: 'WGS 84 geodesic line sampling; elevations from the Alethevis edge / Open-Meteo chain',
               parameters: Object.fromEntries(exportParameters().map((entry) => [entry.label, entry.value])),
               notes: warnings,
             },
@@ -1071,7 +1069,7 @@ export default function TerrainTool() {
                 </span>
               </label>
               <p className="tool-hint">
-                Elevations are fetched in batches of {fmtNumber(100, 0)} from the Geodesia edge service
+                Elevations are fetched in batches of {fmtNumber(100, 0)} from the Alethevis edge service
                 first, then Open-Meteo, and cached for this session. A failed lookup never discards your
                 input.{elevationSource ? ` Last lookup: ${elevationSource}.` : ''}
               </p>
@@ -1169,8 +1167,7 @@ export default function TerrainTool() {
           }
           footer={
             <span className="panel__meta">
-              Technical metrics, the chart and the station table are below · WGS 84 ·{' '}
-              {basemap ? `basemap: ${basemap.label}` : 'basemap loading'}
+              WGS 84 · {elevationSource ?? 'elevation source pending'}
             </span>
           }
         >
@@ -1307,83 +1304,71 @@ export default function TerrainTool() {
               ? `${fmtNumber(profile.samples.length, 0)} samples${elevationSource ? ` · ${elevationSource}` : ''}`
               : 'No data'
           }
-          footer={
-            <span className="panel__meta">
-              Slope is percent grade; positive values are uphill. All figures round for display only.
-            </span>
-          }
         >
           {profile ? (
-            <ReadoutGrid label="Terrain profile metrics">
-              <Readout
-                label="Distance"
-                value={fmtNumber(profile.distance / 1000, 2)}
-                unit="km"
-                tone="accent"
-              />
-              <Readout
-                label="Elevation gain"
-                value={fmtNumber(profile.gain, 1)}
-                unit="m"
-                delta={`+${fmtNumber(profile.gain, 1)} m climbed`}
-              />
-              <Readout label="Descent" value={fmtNumber(profile.descent, 1)} unit="m" />
-              <Readout label="Net change" value={fmtSigned(profile.net, 1)} unit="m" />
-              <Readout label="Minimum" value={fmtNumber(profile.min, 1)} unit="m" />
-              <Readout label="Maximum" value={fmtNumber(profile.max, 1)} unit="m" />
-              <Readout label="Range" value={fmtNumber(profile.range, 1)} unit="m" />
-              <Readout label="Mean elevation" value={fmtNumber(profile.meanElevation, 1)} unit="m" />
-              <Readout label="Average grade" value={fmtNumber(profile.avgSlopePct, 1)} unit="%" />
-              <Readout
-                label="Maximum grade"
-                value={fmtNumber(profile.maxSlopePct, 1)}
-                unit="%"
-                delta={`${fmtNumber(profile.maxSlopeDeg, 1)}° at ${fmtNumber(profile.maxSlopeAt / 1000, 2)} km`}
-              />
-              <Readout
-                label="Terrain category"
-                value={<Badge tone={categoryTone(profile.category)}>{profile.category}</Badge>}
-              />
-              <Readout label="Stations" value={fmtNumber(profile.samples.length, 0)} unit="samples" />
-            </ReadoutGrid>
+            <>
+              <ReadoutGrid label="Terrain profile metrics">
+                <Readout
+                  label="Distance"
+                  value={fmtNumber(profile.distance / 1000, 2)}
+                  unit="km"
+                  tone="accent"
+                />
+                <Readout
+                  label="Elevation gain"
+                  value={fmtNumber(profile.gain, 1)}
+                  unit="m"
+                  delta={`+${fmtNumber(profile.gain, 1)} m climbed`}
+                />
+                <Readout label="Descent" value={fmtNumber(profile.descent, 1)} unit="m" />
+                <Readout label="Net change" value={fmtSigned(profile.net, 1)} unit="m" />
+                <Readout label="Minimum" value={fmtNumber(profile.min, 1)} unit="m" />
+                <Readout label="Maximum" value={fmtNumber(profile.max, 1)} unit="m" />
+                <Readout label="Range" value={fmtNumber(profile.range, 1)} unit="m" />
+                <Readout label="Mean elevation" value={fmtNumber(profile.meanElevation, 1)} unit="m" />
+                <Readout label="Average grade" value={fmtNumber(profile.avgSlopePct, 1)} unit="%" />
+                <Readout
+                  label="Maximum grade"
+                  value={fmtNumber(profile.maxSlopePct, 1)}
+                  unit="%"
+                  delta={`${fmtNumber(profile.maxSlopeDeg, 1)}° at ${fmtNumber(profile.maxSlopeAt / 1000, 2)} km`}
+                />
+                <Readout
+                  label="Terrain category"
+                  value={<Badge tone={categoryTone(profile.category)}>{profile.category}</Badge>}
+                />
+                <Readout label="Stations" value={fmtNumber(profile.samples.length, 0)} unit="samples" />
+              </ReadoutGrid>
+              <details className="advanced">
+                <summary>
+                  Station table · {fmtNumber(stationRows.length, 0)} stations
+                  {stationRows.length > TABLE_ROW_LIMIT
+                    ? ` (first ${fmtNumber(TABLE_ROW_LIMIT, 0)} shown)`
+                    : ''}
+                </summary>
+                <div className="advanced__body">
+                  <DataTable
+                    columns={stationColumns}
+                    rows={tableRows}
+                    rowKey={(row) => row.key}
+                    caption="Terrain profile stations: chainage, elevation, delta distance, slope and bearing."
+                    empty={<EmptyState title="No stations">Run a profile to populate the station table.</EmptyState>}
+                  />
+                  {stationRows.length > TABLE_ROW_LIMIT ? (
+                    <p className="tool-hint">
+                      Preview limited to {fmtNumber(TABLE_ROW_LIMIT, 0)} rows — export CSV or PDF for the
+                      full station list.
+                    </p>
+                  ) : null}
+                </div>
+              </details>
+            </>
           ) : (
             <EmptyState icon={<IconFile size={20} />} title="No metrics yet">
               Metrics appear as soon as the profile has been sampled.
             </EmptyState>
           )}
           {exportError ? <Notice tone="err">{exportError}</Notice> : null}
-        </Panel>
-
-        <Panel
-          title="Station table"
-          meta={
-            profile
-              ? `${fmtNumber(stationRows.length, 0)} stations${stationRows.length > TABLE_ROW_LIMIT ? ` · showing first ${fmtNumber(TABLE_ROW_LIMIT, 0)}` : ''}`
-              : 'No data'
-          }
-          tight
-        >
-          {profile ? (
-            <>
-              <DataTable
-                columns={stationColumns}
-                rows={tableRows}
-                rowKey={(row) => row.key}
-                caption="Terrain profile stations: chainage, elevation, delta distance, slope and bearing."
-                empty={<EmptyState title="No stations">Run a profile to populate the station table.</EmptyState>}
-              />
-              {stationRows.length > TABLE_ROW_LIMIT ? (
-                <p className="tool-hint">
-                  Table preview limited to {fmtNumber(TABLE_ROW_LIMIT, 0)} rows — export CSV or PDF for the
-                  full station list.
-                </p>
-              ) : null}
-            </>
-          ) : (
-            <EmptyState icon={<IconFile size={20} />} title="No station data">
-              Stations appear once a line, typed route or uploaded table has been sampled.
-            </EmptyState>
-          )}
         </Panel>
       </div>
     </div>

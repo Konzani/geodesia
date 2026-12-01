@@ -1,10 +1,10 @@
 {
-  "name": "geodesia",
+  "name": "alethevis",
   "version": "1.0.0",
   "private": true,
   "license": "UNLICENSED",
   "type": "module",
-  "description": "Geodesia — client-side land surveying instruments and the hub for the Geodesia spatial tool ecosystem.",
+  "description": "Alethevis — client-side land surveying instruments and the hub for the Alethevis spatial tool ecosystem.",
   "scripts": {
     "dev": "astro dev",
     "build": "astro build",

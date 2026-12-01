@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * GEODESIA - INDEPENDENT ACCURACY VERIFICATION (polygon engine v2)
+ * ALETHEVIS - INDEPENDENT ACCURACY VERIFICATION (polygon engine v2)
  * ===========================================================================
  * PROVENANCE: `proj4` is a **devDependency used only by this script** as an
  * independent projection oracle. It is never imported by `src/`, is not part
@@ -42,7 +42,7 @@ registerHooks({
 });
 
 const proj4Module =
- process.env.GEODESIA_NO_PROJ4 === '1' ? null : await import('proj4').catch(() => null);
+ process.env.ALETHEVIS_NO_PROJ4 === '1' ? null : await import('proj4').catch(() => null);
 const proj4 = proj4Module?.default ?? null;
 const utm = await import('../src/math/utm.ts');
 const polygon = await import('../src/math/polygon.ts');
@@ -522,7 +522,7 @@ record('consecutive duplicate geographic vertices throw', latlonDuplicateThrew, 
 
 const nameWidth = Math.max(48, ...results.map((result) => result.name.length));
 console.log('');
-console.log('GEODESIA - INDEPENDENT ACCURACY VERIFICATION (independent reference)');
+console.log('ALETHEVIS - INDEPENDENT ACCURACY VERIFICATION (independent reference)');
 console.log(`reference: ${REFERENCE}`);
 console.log('');
 console.log(`${'STATUS'.padEnd(7)}${'CHECK'.padEnd(nameWidth + 2)}MEASURED`);

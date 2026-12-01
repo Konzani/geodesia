@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" width="48" height="48" role="img" aria-labelledby="alethevisMarkTitle">
+  <title id="alethevisMarkTitle">Alethevis channel mark</title>
+  <!--
+    ALETHEVIS CHANNEL MARK — "Trigon"
+    A cartographic triangulation-station symbol (triangle with a station dot),
+    set on a raised slate tile with a hairline graticule. Three brand constants:
+    slate #131E35 · off-white #E8E4D9 · brass #B08D3F.
+    Geometrically constructed on a 48-unit grid: apex 24,11 · base 11.5–36.5,36
+  -->
+  <rect width="48" height="48" rx="10" fill="#131E35"/>
+
+  <!-- graticule (meridians + parallels), 10% opacity: reads as map graticule, vanishes at 16px -->
+  <g stroke="#E8E4D9" stroke-opacity="0.10" stroke-width="1" stroke-linecap="square">
+    <path d="M16 9V39" />
+    <path d="M32 9V39" />
+    <path d="M9 16H39" />
+    <path d="M9 32H39" />
+  </g>
+
+  <!-- trigon -->
+  <path d="M24 11 L36.5 36 H11.5 Z" fill="none" stroke="#E8E4D9" stroke-width="3" stroke-linejoin="miter"/>
+
+  <!-- station dot (brass instrument accent) -->
+  <circle cx="24" cy="28.2" r="3.6" fill="#B08D3F"/>
+</svg>

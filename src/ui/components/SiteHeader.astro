@@ -17,9 +17,9 @@ const isActive = (href: string): boolean => {
 
 <header class="site-header">
   <div class="container header-bar">
-    <a class="brand" href="/" aria-label="Geodesia home">
+    <a class="brand" href="/" aria-label="Alethevis home">
       <Logo size={26} class="brand__mark" />
-      <span>Geodesia</span>
+      <span>Alethevis</span>
       <span class="brand__rule" aria-hidden="true"></span>
       <span class="brand__tag">Spatial Instruments</span>
     </a>
@@ -87,13 +87,18 @@ const isActive = (href: string): boolean => {
         toggle.setAttribute('aria-pressed', String(dark));
         toggle.setAttribute('aria-label', dark ? 'Switch to light theme' : 'Switch to dark theme');
         const meta = document.querySelector('meta[name="theme-color"]');
-        if (meta) meta.setAttribute('content', dark ? '#0E1413' : '#F6F3EC');
+        if (meta) {
+          // Read the themed background from the token layer so the browser chrome
+          // can never drift from the palette.
+          const bg = getComputedStyle(root).getPropertyValue('--bg').trim();
+          meta.setAttribute('content', bg || (dark ? '#0b1426' : '#f1ece0'));
+        }
       };
       toggle.addEventListener('click', () => {
         const next = root.dataset.theme === 'dark' ? 'light' : 'dark';
         root.dataset.theme = next;
         try {
-          localStorage.setItem('geodesia-theme', next);
+          localStorage.setItem('alethevis-theme', next);
         } catch (error) {
           /* storage disabled — the session still themes correctly */
         }

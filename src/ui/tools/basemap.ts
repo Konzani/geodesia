@@ -1,5 +1,5 @@
 ﻿/**
- * GEODESIA â€” BASEMAP LAYERS, TILE SOURCES AND ELEVATION ENDPOINTS
+ * ALETHEVIS — BASEMAP LAYERS, TILE SOURCES AND ELEVATION ENDPOINTS
  * ---------------------------------------------------------------------------
  * One place to change where map tiles and elevation samples come from.
  *
@@ -8,21 +8,21 @@
  *
  *   satellite  high-resolution aerial imagery (Esri World Imagery). Field
  *              boundaries, plots, buildings, fences and tracks are legible
- *              from roughly zoom 16 and sharp by 18-19 â€” this is the layer
+ *              from roughly zoom 16 and sharp by 18-19 — this is the layer
  *              for cadastral and land-area work. A transparent label overlay
  *              (Esri boundaries + places) can be switched on for orientation.
- *   terrain    shaded topographic cartography. The Geodesia edge worker
+ *   terrain    shaded topographic cartography. The Alethevis edge worker
  *              (Thunderforest styling) answers first; Esri World Topographic,
  *              OpenTopoMap and OpenStreetMap are the fallbacks.
- *   streets    clean street cartography for wayfinding (CARTO Voyager â†’ OSM).
+ *   streets    clean street cartography for wayfinding (CARTO Voyager → OSM).
  *
- * Primary tile host for the terrain layer is the Geodesia edge tile service
+ * Primary tile host for the terrain layer is the Alethevis edge tile service
  * (Cloudflare Worker):
  *   `https://geodesia-proxy.254konzani.workers.dev/tiles/{z}/{x}/{y}`
- *   â€¢ cached at Cloudflare's edge for a year (`Cache-Control: immutable`), which
+ *   • cached at Cloudflare's edge for a year (`Cache-Control: immutable`), which
  *     is what keeps the origin (and the provider's quota) out of the hot path
- *   â€¢ CORS `*`, so it works from any geodesia.online subdomain
- *   â€¢ no per-view quota imposed by us â€” the worker is the throttle, not a
+ *   • CORS `*`, so it works from any alethevis.org subdomain
+ *   • no per-view quota imposed by us — the worker is the throttle, not a
  *     third-party CDN with a free-tier cap in front of the user
  *
  * Every provider is raster PNG/JPEG at 256 px, so Leaflet is enough and no
@@ -30,7 +30,7 @@
  * returning user browses from their own disk.
  *
  * To go fully self-hosted later: point the first entry of any chain at your own
- * tiles (mbtiles â†’ tiles.php, or a PMTiles/vector host) and leave the rest of
+ * tiles (mbtiles → tiles.php, or a PMTiles/vector host) and leave the rest of
  * the chain untouched.
  */
 
@@ -49,7 +49,7 @@ export interface TileProvider {
   /** Highest zoom the server actually renders; absent means equal to `maxZoom`. */
   maxNativeZoom?: number;
   subdomains?: string;
-  /** True for the Geodesia edge service (no third-party quota in the path). */
+  /** True for the Alethevis edge service (no third-party quota in the path). */
   primary?: boolean;
 }
 
@@ -72,7 +72,7 @@ const ESRI_LABEL_OVERLAY: TileProvider = {
   label: 'Esri place labels',
   url: 'https://services.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}',
   attribution:
-    'Labels Â© <a href="https://www.esri.com/" rel="noopener" target="_blank">Esri</a>, HERE, Garmin, OpenStreetMap contributors',
+    'Labels © <a href="https://www.esri.com/" rel="noopener" target="_blank">Esri</a>, HERE, Garmin, OpenStreetMap contributors',
   maxZoom: 21,
   maxNativeZoom: 19,
 };
@@ -82,7 +82,7 @@ const ESRI_IMAGERY: TileProvider = {
   label: 'Esri World Imagery',
   url: 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',
   attribution:
-    'Imagery Â© <a href="https://www.esri.com/" rel="noopener" target="_blank">Esri</a>, Maxar, Earthstar Geographics, and the GIS User Community',
+    'Imagery © <a href="https://www.esri.com/" rel="noopener" target="_blank">Esri</a>, Maxar, Earthstar Geographics, and the GIS User Community',
   maxZoom: 21,
   maxNativeZoom: 19,
   primary: true,
@@ -93,7 +93,7 @@ const ESRI_TOPO: TileProvider = {
   label: 'Esri World Topographic',
   url: 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Topo_Map/MapServer/tile/{z}/{y}/{x}',
   attribution:
-    'Tiles Â© <a href="https://www.esri.com/" rel="noopener" target="_blank">Esri</a> â€” Esri, HERE, Garmin, USGS, NGA, and the GIS user community',
+    'Tiles © <a href="https://www.esri.com/" rel="noopener" target="_blank">Esri</a> — Esri, HERE, Garmin, USGS, NGA, and the GIS user community',
   maxZoom: 19,
 };
 
@@ -102,7 +102,7 @@ const OPEN_TOPO: TileProvider = {
   label: 'OpenTopoMap',
   url: 'https://{s}.tile.opentopomap.org/{z}/{x}/{y}.png',
   attribution:
-    'Map data Â© <a href="https://www.openstreetmap.org/copyright" rel="noopener" target="_blank">OpenStreetMap</a> contributors, SRTM Â· Style Â© <a href="https://opentopomap.org" rel="noopener" target="_blank">OpenTopoMap</a> (CC-BY-SA)',
+    'Map data © <a href="https://www.openstreetmap.org/copyright" rel="noopener" target="_blank">OpenStreetMap</a> contributors, SRTM · Style © <a href="https://opentopomap.org" rel="noopener" target="_blank">OpenTopoMap</a> (CC-BY-SA)',
   maxZoom: 17,
   subdomains: 'abc',
 };
@@ -112,16 +112,16 @@ const OSM: TileProvider = {
   label: 'OpenStreetMap',
   url: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
   attribution:
-    'Â© <a href="https://www.openstreetmap.org/copyright" rel="noopener" target="_blank">OpenStreetMap</a> contributors',
+    '© <a href="https://www.openstreetmap.org/copyright" rel="noopener" target="_blank">OpenStreetMap</a> contributors',
   maxZoom: 19,
 };
 
-const GEODESIA_EDGE: TileProvider = {
-  id: 'geodesia-edge',
-  label: 'Geodesia edge cache',
+const ALETHEVIS_EDGE: TileProvider = {
+  id: 'alethevis-edge',
+  label: 'Alethevis edge cache',
   url: 'https://geodesia-proxy.254konzani.workers.dev/tiles/{z}/{x}/{y}',
   attribution:
-    'Maps Â© <a href="https://www.thunderforest.com/" rel="noopener" target="_blank">Thunderforest</a> Â· Data Â© <a href="https://www.openstreetmap.org/copyright" rel="noopener" target="_blank">OpenStreetMap</a> contributors Â· cached at the Geodesia edge',
+    'Maps © <a href="https://www.thunderforest.com/" rel="noopener" target="_blank">Thunderforest</a> · Data © <a href="https://www.openstreetmap.org/copyright" rel="noopener" target="_blank">OpenStreetMap</a> contributors · cached at the Alethevis edge',
   maxZoom: 18,
   primary: true,
 };
@@ -131,7 +131,7 @@ const CARTO_VOYAGER: TileProvider = {
   label: 'CARTO Voyager',
   url: 'https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}.png',
   attribution:
-    'Â© <a href="https://www.openstreetmap.org/copyright" rel="noopener" target="_blank">OpenStreetMap</a> contributors Â© <a href="https://carto.com/attributions" rel="noopener" target="_blank">CARTO</a>',
+    '© <a href="https://www.openstreetmap.org/copyright" rel="noopener" target="_blank">OpenStreetMap</a> contributors © <a href="https://carto.com/attributions" rel="noopener" target="_blank">CARTO</a>',
   maxZoom: 20,
   subdomains: 'abcd',
 };
@@ -141,16 +141,16 @@ export const BASEMAP_LAYERS: Record<BasemapLayerId, BasemapLayer> = {
     id: 'satellite',
     label: 'Satellite',
     title: 'Satellite imagery',
-    hint: 'High-resolution aerial imagery â€” field boundaries, plots and buildings at zoom 16+.',
+    hint: 'High-resolution aerial imagery — field boundaries, plots and buildings at zoom 16+.',
     providers: [ESRI_IMAGERY, ESRI_TOPO, OSM],
     overlay: ESRI_LABEL_OVERLAY,
   },
   terrain: {
     id: 'terrain',
     label: 'Terrain',
-    title: 'Terrain map (Geodesia edge)',
-    hint: 'Shaded topographic map â€” contours, rivers and land use.',
-    providers: [GEODESIA_EDGE, ESRI_TOPO, OPEN_TOPO, OSM],
+    title: 'Terrain map (Alethevis edge)',
+    hint: 'Shaded topographic map — contours, rivers and land use.',
+    providers: [ALETHEVIS_EDGE, ESRI_TOPO, OPEN_TOPO, OSM],
   },
   streets: {
     id: 'streets',
@@ -221,6 +221,6 @@ export const BASEMAP_HOSTS: readonly string[] = [
   'api.open-meteo.com',
 ];
 
-/** 1Ã—1 transparent PNG â€” assigned to `errorTileUrl` so failed tiles never show a broken icon. */
+/** 1×1 transparent PNG — assigned to `errorTileUrl` so failed tiles never show a broken icon. */
 export const TRANSPARENT_TILE =
   'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=';

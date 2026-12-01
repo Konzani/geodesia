@@ -5,11 +5,11 @@ export const polygonContent: ToolPageContent = {
   eyebrow: 'Instrument 02 · Area',
   h1: 'Area from UTM eastings, local X/Y or latitude and longitude',
   lede:
-    'Paste the boundary in the coordinates you actually have — UTM eastings and northings with a zone and hemisphere, a local X/Y grid, or WGS 84 longitude and latitude in decimal or DMS — or draw it on the satellite map; Geodesia returns the grid, geodesic and ground surfaces, with every leg and the closure checked.',
+    'Paste the boundary in the coordinates you actually have — UTM eastings and northings with a zone and hemisphere, a local X/Y grid, or WGS 84 longitude and latitude in decimal or DMS — or draw it on the satellite map; Alethevis Core returns the grid, geodesic and ground surfaces, with every leg and the closure checked.',
 
   intro: [
-    'The map is the largest part of the tool and opens on satellite imagery. Satellite is the default because plot boundaries, fences, tracks and buildings are visible on it at zoom 17–19; Terrain and Streets sit next to it in the switcher inside the map, and the Labels control adds place and boundary names over the imagery. Map tiles are cached — at the Geodesia edge where a layer is served through it, and again in your browser by a service worker — so a second visit to the same area loads quickly. In geographic mode you click the map in ring order and the longitude and latitude are written into the vertex table; in UTM and local X/Y modes the same imagery is a spatial check you can see your ring against, not a source of coordinates.',
-    'The instrument accepts the three coordinate forms a parcel actually arrives in. A local X/Y list in metres is a grid with no geographic reference, so it can only give a planar grid result. UTM eastings and northings are a real projection on WGS 84: enter the zone and hemisphere, and the instrument can recover longitude and latitude from the grid, which is what makes the geodesic and ground surfaces possible. WGS 84 longitude and latitude, in decimal degrees or degrees-minutes-seconds and written longitude first, arrive without a grid at all; Geodesia projects the ring into the UTM zone of its centroid so the grid surface exists, then computes the geodesic surface directly from the geographic coordinates.',
+    'The map is the largest part of the tool and opens on satellite imagery. Satellite is the default because plot boundaries, fences, tracks and buildings are visible on it at zoom 17–19; Terrain and Streets sit next to it in the switcher inside the map, and the Labels control adds place and boundary names over the imagery. Map tiles are cached — at the Alethevis edge where a layer is served through it, and again in your browser by a service worker — so a second visit to the same area loads quickly. In geographic mode you click the map in ring order and the longitude and latitude are written into the vertex table; in UTM and local X/Y modes the same imagery is a spatial check you can see your ring against, not a source of coordinates.',
+    'The instrument accepts the three coordinate forms a parcel actually arrives in. A local X/Y list in metres is a grid with no geographic reference, so it can only give a planar grid result. UTM eastings and northings are a real projection on WGS 84: enter the zone and hemisphere, and the instrument can recover longitude and latitude from the grid, which is what makes the geodesic and ground surfaces possible. WGS 84 longitude and latitude, in decimal degrees or degrees-minutes-seconds and written longitude first, arrive without a grid at all; the instrument projects the ring into the UTM zone of its centroid so the grid surface exists, then computes the geodesic surface directly from the geographic coordinates.',
     'Three surfaces are computed because they answer different questions. The grid surface is the Gaussian shoelace area on projected metres: it is what a UTM-based plan, GIS layer or CAD drawing sees, and it carries the distortion of the projection. The geodesic surface is Karney’s ellipsoidal area on WGS 84: it is projection-free, and it is the right figure when the boundary is defined by latitude and longitude. The ground surface divides the grid values by the combined scale factor — area by CSF², distance by CSF — and is the area on the ground at the mean elevation you enter. Local X/Y has only the first surface, because metres with an arbitrary origin cannot be related to the ellipsoid or to ground height.',
     'Which figure to quote depends on how the boundary is defined and what the figure is for. A ground area is usually the one that matches a measurement taken on the ground; a grid area is the one that reconciles with a UTM plan or GIS layer; a boundary supplied as latitude and longitude is naturally quoted as a geodesic area. In geographic mode the UTM zone is derived automatically from the ring’s centroid, and both the zone and whether it was derived are shown in the diagnostics; in UTM mode you supply the zone and hemisphere yourself. Either way one zone has to span essentially the whole parcel: near a zone edge the projection scale is at its largest and the grid area drifts from the ellipsoid by a couple of parts in a thousand, and a ring that straddles two zones cannot be projected correctly in one.',
   ],
@@ -110,7 +110,7 @@ export const polygonContent: ToolPageContent = {
     },
     {
       label: 'Exports',
-      value: 'CSV · JSON geodesia.report/v1 · A4 PDF field report · ISO-8601 UTC timestamp',
+      value: 'CSV · JSON alethevis.report/v1 · A4 PDF field report · ISO-8601 UTC timestamp',
     },
     {
       label: 'Rounding and limits',
@@ -121,23 +121,23 @@ export const polygonContent: ToolPageContent = {
 
   faqs: [
     {
-      q: 'Grid, geodesic or ground — which area do I quote?',
+      q: 'Grid, geodesic or ground — which area should be quoted?',
       a: 'Quote the surface that matches the coordinate basis and the question being asked. If the parcel is defined in UTM and the figure has to reconcile with a UTM plan, a GIS layer or a CAD drawing, the grid area is the one those systems will show. If the boundary is defined by latitude and longitude, or the parcel crosses a zone, quote the geodesic area: it is on the ellipsoid and has no projection scale. If the area is to represent the land as measured on the ground, quote the ground area, which divides the grid figure by CSF² using the distance from the central meridian and the mean elevation. The three are legitimately different, and a report should name which one it is quoting.',
     },
     {
-      q: 'Why does my UTM area differ from the geodesic area?',
+      q: 'Why does a UTM area differ from the geodesic area?',
       a: 'The UTM grid is a projection, so every distance on it is the ellipsoidal distance multiplied by the scale factor k. At the central meridian k = 0.9996, which makes the grid area about 0.08 per cent smaller than the ellipsoidal area; 300 km from the meridian k is about 1.0007 and the grid area is about 0.14 per cent larger. The geodesic surface measures on the ellipsoid directly, so it has none of that distortion. Elevation is a separate term: at 1 000 m the elevation factor a/(a+h) is about 0.99984, which makes the ground area about 0.03 per cent larger than the ellipsoidal area before the projection is considered. That is why the instrument shows the projection scale factor and the elevation factor instead of a single unexplained correction.',
     },
     {
-      q: 'How is the CSF estimated, and when should I override it?',
+      q: 'How is the CSF estimated, and when should it be overridden?',
       a: 'The estimate combines the projection scale factor with the elevation factor. k = k₀(1 + x²/2R²) uses x, the mean easting of the ring minus the 500 000 m false easting, and R = √(M·N) at the centroid latitude; EF = a/(a+h) uses the mean ellipsoidal height you enter, which is zero if you leave the field at zero. Their product is the CSF: ground distance = grid ÷ CSF, ground area = grid ÷ CSF². Override it when project control supplies a CSF from the survey adjustment or the project specification, or when a single scale and a single elevation cannot represent the parcel. The override accepts a factor strictly between 0.5 and 2, replaces the estimate in both the results and the exports, and is labelled as user-supplied; the estimate is a working figure, not a substitute for project control.',
     },
     {
-      q: 'Can I paste UTM coordinates from Google Earth or a total station?',
+      q: 'Can UTM coordinates be pasted from Google Earth or a total station?',
       a: 'Yes, in UTM mode: paste one easting/northing pair per line, in that order, and set the zone and hemisphere once in the reference panel rather than including them in the paste. Google Earth reports UTM with a zone number and a latitude band letter — use the zone number and the N or S hemisphere, not the band letter. Total station exports may be UTM or a local site grid: if the instrument used a local grid, choose Local X/Y instead, because mislabelled eastings will produce a valid-looking but wrong area. Check the datum too — the calculator assumes WGS 84, and the ranges it validates (easting 0–1 000 000 m, northing 0–10 000 000 m) will catch a northing pasted into the easting column, but not a datum mismatch.',
     },
     {
-      q: 'What if my parcel crosses a UTM zone boundary?',
+      q: 'What happens when a parcel crosses a UTM zone boundary?',
       a: 'A UTM ring belongs to one zone, and the instrument does not stitch zones. In geographic mode it derives a zone from the centroid and projects the whole ring into that zone, which is fine for a parcel that straddles the boundary only slightly but increasingly wrong as the ring extends into the neighbouring zone, because the projection scale grows with distance from the central meridian. For a boundary that genuinely spans two zones, quote the geodesic surface, which has no zone, or split the parcel at the boundary and compute each part in its own zone; the ground surface from a single zone is likewise an approximation for such a parcel.',
     },
     {

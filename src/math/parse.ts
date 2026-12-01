@@ -1,5 +1,5 @@
 /**
- * Geodesia — client-side tabular ingestion
+ * Alethevis — client-side tabular ingestion
  * ---------------------------------------------------------------------------
  * CSV/TSV parsing (RFC 4180 tolerant: quotes, doubled quotes, embedded
  * newlines, CRLF and BOM), spreadsheet ingestion (xlsx, dynamically imported

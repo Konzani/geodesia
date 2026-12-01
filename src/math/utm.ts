@@ -1,5 +1,5 @@
 /**
- * Geodesia — UTM projection engine (in-house Krüger series)
+ * Alethevis — UTM projection engine (in-house Krüger series)
  * ---------------------------------------------------------------------------
  * WGS 84 transverse Mercator computed directly with Karney's order-6 Krüger
  * series. No projection dependency, no lazy chunk, no network: the engine is

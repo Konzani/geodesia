@@ -1,5 +1,5 @@
 /**
- * GEODESIA — POLYGON AREA CONTRACT (v2)
+ * ALETHEVIS — POLYGON AREA CONTRACT (v2)
  * ---------------------------------------------------------------------------
  * Restores the legacy "polygon area calculator" methodology, with three input
  * reference systems and three measured surfaces:

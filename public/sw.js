@@ -1,13 +1,13 @@
-﻿/* ==========================================================================
-   GEODESIA â€” SERVICE WORKER
+/* ==========================================================================
+   ALETHEVIS â€” SERVICE WORKER
    --------------------------------------------------------------------------
    Two caches, both bounded:
 
-     geodesia-tiles-v<N>   map tiles from the Geodesia edge service and its
+     alethevis-tiles-v<N>   map tiles from the Alethevis edge service and its
                            fallbacks. Tiles are immutable at the edge, so
                            cache-first is correct; a hard cap keeps a heavy
                            user from filling their disk.
-     geodesia-assets-v<N>  same-origin build assets (hashed, immutable) and
+     alethevis-assets-v<N>  same-origin build assets (hashed, immutable) and
                            icons/brand files.
 
    HTML navigations are network-first so a deploy is picked up immediately,
@@ -17,14 +17,16 @@
    the browser answers from disk before the network is asked at all.
    ========================================================================== */
 
-const VERSION = 'v5';
-const TILE_CACHE = `geodesia-tiles-${VERSION}`;
-const ASSET_CACHE = `geodesia-assets-${VERSION}`;
+const VERSION = 'v7';
+const TILE_CACHE = `alethevis-tiles-${VERSION}`;
+const ASSET_CACHE = `alethevis-assets-${VERSION}`;
 const MAX_TILES = 1500;
 const MAX_ASSETS = 120;
 
 const TILE_HOSTS = new Set([
   'geodesia-proxy.254konzani.workers.dev',
+  's3.amazonaws.com',
+  'elevation-tiles-prod.s3.amazonaws.com',
   'server.arcgisonline.com',
   'services.arcgisonline.com',
   'basemaps.cartocdn.com',
@@ -123,6 +125,12 @@ self.addEventListener('fetch', (event) => {
 
   // 1. map tiles (cross-origin, immutable at the edge)
   if (TILE_HOSTS.has(url.hostname)) {
+    // The Alethevis edge worker also serves elevation samples under /elevation.
+    // Those are data, not tiles: never cache them (a stale DEM answer would be
+    // wrong forever) and never let them into the tile cache.
+    if (url.hostname === 'geodesia-proxy.254konzani.workers.dev' && !url.pathname.startsWith('/tiles/')) {
+      return;
+    }
     event.respondWith(cacheFirst(request, TILE_CACHE, MAX_TILES));
     return;
   }
@@ -159,13 +167,13 @@ self.addEventListener('fetch', (event) => {
 
 // Let the page ask how much is cached (used by the map status line / QA).
 self.addEventListener('message', (event) => {
-  if (event.data && event.data.type === 'geodesia-cache-stats') {
+  if (event.data && event.data.type === 'alethevis-cache-stats') {
     event.waitUntil(
       (async () => {
         const tiles = await caches.open(TILE_CACHE);
         const assets = await caches.open(ASSET_CACHE);
         const stats = {
-          type: 'geodesia-cache-stats',
+          type: 'alethevis-cache-stats',
           tiles: (await tiles.keys()).length,
           assets: (await assets.keys()).length,
           version: VERSION,

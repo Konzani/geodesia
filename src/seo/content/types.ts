@@ -1,5 +1,5 @@
 /**
- * GEODESIA — PAGE CONTENT CONTRACT
+ * ALETHEVIS — PAGE CONTENT CONTRACT
  * ---------------------------------------------------------------------------
  * Long-form, pre-rendered copy lives in `src/seo/content/*.ts` as typed data so
  * the Astro page templates stay pure presentation. This is what search crawlers

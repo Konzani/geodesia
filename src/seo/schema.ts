@@ -1,5 +1,5 @@
 /**
- * GEODESIA — JSON-LD STRUCTURED DATA
+ * ALETHEVIS — JSON-LD STRUCTURED DATA
  * ---------------------------------------------------------------------------
  * Schema.org graphs emitted in <head>. Kept as plain builders so pages can
  * compose exactly the graph they need (and so the QA harness can validate).
@@ -21,7 +21,7 @@ export function organizationSchema(): JsonLd {
     url: SITE.url,
     logo: {
       '@type': 'ImageObject',
-      url: abs('/brand/geodesia-mark-512.png'),
+      url: abs('/brand/alethevis-mark-512.png'),
       width: 512,
       height: 512,
     },
@@ -89,7 +89,7 @@ export function toolListSchema(): JsonLd {
   return {
     '@type': 'ItemList',
     '@id': `${SITE.url}/#instruments`,
-    name: 'Geodesia instruments',
+    name: 'Alethevis instruments',
     itemListElement: TOOL_ORDER.map((id, index) => ({
       '@type': 'ListItem',
       position: index + 1,
@@ -106,7 +106,7 @@ export function breadcrumbSchema(
   includeHome = true,
 ): JsonLd {
   const items = [
-    ...(includeHome ? [{ label: 'Geodesia', href: '/' }] : []),
+    ...(includeHome ? [{ label: 'Alethevis', href: '/' }] : []),
     ...trail,
   ];
   return {

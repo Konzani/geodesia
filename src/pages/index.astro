@@ -13,42 +13,46 @@ import {
   websiteSchema,
 } from '../seo/schema';
 
-const title = 'Geodesia — Land Surveying Calculators for Terrain, Area & Units';
+const title = 'Alethevis — Surveying, Land Suitability & Research Diagrams';
 const description =
-  'Elevation profiles, polygon area from coordinates and land unit conversion — client-side surveying instruments on WGS 84 with CSV, JSON and PDF export.';
+  'Elevation profiles, polygon area and land units in Alethevis Core; land suitability in TerraFact; method diagrams in MethodFlow — client-side, every method stated.';
 
 const faqs = [
   {
-    q: 'Is Geodesia free, and do I need an account?',
-    a: 'Yes to both: every instrument is free to use and there is no account, sign-in or email gate. The tools run entirely in the browser tab, so there is no usage limit to meter and nothing to subscribe to.',
+    q: 'What does Alethevis mean?',
+    a: 'Alethevis joins the Ancient Greek alētheia (ἀλήθεια), unconcealment — bringing ground truth out of obscurity into verifiable view — with the Latin vis, force, power or clarity of sight. The name states the thesis of the suite: the power of unconcealed ground truth.',
   },
   {
-    q: 'Where does my survey data go?',
-    a: 'Nowhere. Coordinates you paste, files you drop and results you compute stay in the browser tab — there is no upload step and no analytics or tracking script on the site. Two lookups do leave the device by design: map tiles from OpenStreetMap and elevation samples from the Open-Meteo elevation endpoint. Everything else, including all arithmetic, is local.',
+    q: 'Is Alethevis free, and is an account needed?',
+    a: 'Every instrument is free to use and none requires an account, sign-in or email gate. The tools run entirely in the browser tab, so there is no usage limit to meter and nothing to subscribe to.',
+  },
+  {
+    q: 'Where does survey data go?',
+    a: 'Nowhere. Coordinates pasted into an instrument, files dropped into it and results computed there stay in the browser tab — there is no upload step and no analytics or tracking script on the site. Two lookups do leave the device by design: basemap tiles from the map providers, and elevation samples from the Alethevis edge elevation service, which falls back to Open-Meteo. Everything else, including all arithmetic, is local.',
   },
   {
     q: 'Which datum, ellipsoid and projection are used?',
     a: 'Geodesic calculations use WGS 84 with the defining constants a = 6 378 137 m and 1/f = 298.257223563. UTM coordinates are handled on WGS 84 transverse Mercator for any zone 1–60 in either hemisphere (false easting 500 000 m, false northing 10 000 000 m south, k0 = 0.9996), and local X/Y input is treated as a planar grid in metres with no implied projection.',
   },
   {
-    q: 'Should I quote the grid, geodesic or ground area?',
+    q: 'Which area should be quoted — grid, geodesic or ground?',
     a: 'They answer different questions, so all three are printed. The grid area is the shoelace result on the projected coordinates — the figure that matches a plan, a CAD parcel or a UTM schedule. The geodesic area is the area on the ellipsoid and is the right figure for any statement about the land itself. The ground area divides the grid area by the combined scale factor squared (CSF = k · a/(a + h)), which is the figure a surveyor quotes after projection and elevation are removed. The difference between them is diagnostic: if it is larger than you expect, the projection or elevation assumption is wrong.',
   },
   {
-    q: 'Can I paste UTM coordinates straight from a total station or Google Earth?',
+    q: 'Can UTM coordinates be pasted from a total station or Google Earth?',
     a: 'Yes — switch the reference system to UTM, set the zone and hemisphere, and paste easting, northing pairs one per line (CSV, tabs, or a spreadsheet paste all work). The tool measures the grid area and perimeter from those numbers directly, converts them to WGS 84 to add the geodesic and ground surfaces, and plots the ring on a coordinate sheet so a transposed pair or a missing corner is visible. Keep the whole parcel inside one zone: crossing a zone boundary puts the ring on two projections and the grid area stops being meaningful.',
   },
   {
     q: 'What does the terrain profile actually compute?',
-    a: 'It accumulates geodesic distance between sampled stations along your line, differences the sampled elevations to get climb and descent, then derives gradient and a slope classification from each station-to-station segment. You get total distance, gain, descent, net change, minimum and maximum elevation, mean elevation, average and maximum gradient, and a station table that every headline figure can be traced back to. Elevations come from the Geodesia edge elevation service, with Open-Meteo as the fallback, so a survey sheet you upload is always the more authoritative source.',
+    a: 'It accumulates geodesic distance between sampled stations along your line, differences the sampled elevations to get climb and descent, then derives gradient and a slope classification from each station-to-station segment. You get total distance, gain, descent, net change, minimum and maximum elevation, mean elevation, average and maximum gradient, and a station table that every headline figure can be traced back to. Elevations come from the Alethevis edge elevation service, with Open-Meteo as the fallback, so a survey sheet you upload is always the more authoritative source.',
   },
   {
-    q: 'What can I export, and is it usable in a report?',
-    a: 'Three artefacts per computation: a CSV of the raw and computed stations, a JSON verification document under the geodesia.report/v1 schema carrying the method statement and timestamp, and a PDF field report typeset client-side with pdf-lib. All three carry the tool name, parameters and an ISO-8601 timestamp so a reviewer can reproduce the result.',
+    q: 'What can be exported, and is it usable in a report?',
+    a: 'Three artefacts per computation: a CSV of the raw and computed stations, a JSON verification document under the alethevis.report/v1 schema carrying the method statement and timestamp, and a PDF field report typeset client-side with pdf-lib. All three carry the tool name, parameters and an ISO-8601 timestamp so a reviewer can reproduce the result.',
   },
   {
-    q: 'Is a Geodesia area a legally usable boundary survey?',
-    a: 'No, and it does not claim to be. It is a planning, verification and coursework instrument: excellent for checking a computed figure, reconciling a deed area, or sanity-checking a consultant’s schedule — but only a licensed surveyor’s adjudicated survey can define a boundary.',
+    q: 'Is an Alethevis area a legally usable boundary survey?',
+    a: 'No, and it does not claim to be. It is a planning, verification and coursework instrument — usable for checking a computed figure, reconciling a deed area, or sanity-checking a consultant’s schedule — but only a licensed surveyor’s adjudicated survey can define a boundary.',
   },
   {
     q: 'Do the instruments work offline?',
@@ -67,9 +71,9 @@ const schemas = [
   toolSchema('converter'),
   faqSchema(homeFaq),
   methodArticleSchema({
-    headline: 'How Geodesia computes area, distance and elevation',
+    headline: 'How Alethevis computes area, distance and elevation',
     description:
-      'Method statement for the Gaussian shoelace planar area, WGS 84 geodesic area and elevation profile statistics used by the Geodesia instruments.',
+      'Method statement for the Gaussian shoelace planar area, WGS 84 geodesic area and elevation profile statistics used by the Alethevis instruments.',
     path: '/',
     section: 'Surveying methods',
   }),
@@ -86,7 +90,7 @@ const features = [
   },
   {
     title: 'Reproducible exports',
-    text: 'CSV, JSON (geodesia.report/v1) and a PDF field report carrying parameters, method and an ISO-8601 timestamp.',
+    text: 'CSV, JSON (alethevis.report/v1) and a PDF field report carrying parameters, method and an ISO-8601 timestamp.',
   },
   {
     title: 'Static, pre-rendered pages',
@@ -97,8 +101,8 @@ const features = [
     text: 'Real labels on every input, focus rings that survive the dark theme, chart sampling by arrow key, and a manual coordinate path for every map action.',
   },
   {
-    title: 'One ecosystem, separate releases',
-    text: 'Geodesia is the hub for Land IQ and MethodFlow; each runs on its own subdomain and keeps its own cadence.',
+    title: 'One standard, three products',
+    text: 'Alethevis is the parent standard for Alethevis Core, TerraFact and MethodFlow. TerraFact and MethodFlow run on their own subdomains and keep their own release cadence.',
   },
 ];
 ---
@@ -107,15 +111,15 @@ const features = [
   <section class="section section--flush hero container">
     <div class="hero__grid">
       <div class="hero__copy">
-        <p class="eyebrow">Spatial instruments · WGS 84</p>
+        <p class="eyebrow">Alethevis · Parent standard for three products</p>
         <h1 class="hero__title">
-          Land surveying instruments<br />
-          that run in <em>your browser</em>.
+          The power of <em>unconcealed ground truth</em>.
         </h1>
         <p class="hero__lede">
-          Elevation cross-sections, parcel areas from survey coordinates and cadastral unit
-          conversion — evaluated on the WGS 84 ellipsoid, exported as CSV, JSON or a PDF field
-          report. No account, no upload, no server-side compute.
+          Alethevis Core measures elevation, parcel area and land units on the WGS 84 ellipsoid;
+          TerraFact scores land suitability against browser-local rasters; MethodFlow drafts research
+          method as publication-grade diagrams. Every product computes in the browser tab and states
+          its method beside its figures. No account, no upload, no server-side compute.
         </p>
         <div class="hero__actions">
           <a class="btn btn--primary" href="#workspace">
@@ -127,10 +131,10 @@ const features = [
           <a class="btn" href="#method">Read the methods</a>
         </div>
         <p class="hero__note">
-          <span>Karney geodesics</span>
-          <span>Gaussian shoelace</span>
-          <span>UTM 1–60 · CSF ground area</span>
-          <span>pdf-lib reports</span>
+          <span>Alethevis Core</span>
+          <span>TerraFact</span>
+          <span>MethodFlow</span>
+          <span>Client-side</span>
         </p>
       </div>
 
@@ -148,7 +152,7 @@ const features = [
     <div class="container">
       <div class="section__head">
         <p class="eyebrow">Workspace</p>
-        <h2 class="h-1" id="workspace-title">Three instruments, one bench</h2>
+        <h2 class="h-1" id="workspace-title">Alethevis Core: three instruments, one bench</h2>
         <p class="lede" style="margin-top: var(--s-4);">
           Terrain Profile opens by default. Switch instruments without losing what you have already
           measured — each tab holds its own state for the session.
@@ -163,10 +167,11 @@ const features = [
       <div class="hub__head">
         <div class="section__head" style="margin-bottom: 0;">
           <p class="eyebrow">Ecosystem · App directory</p>
-          <h2 class="h-1" id="ecosystem-title">The Geodesia platform</h2>
+          <h2 class="h-1" id="ecosystem-title">The Alethevis suite</h2>
           <p class="lede" style="margin-top: var(--s-4); max-width: 60ch;">
-            Geodesia is the hub for a set of decoupled, single-purpose spatial applications. Each
-            runs on its own subdomain, keeps its own release cadence, and is launched from here.
+            Alethevis is the parent standard for three browser-based products: Alethevis Core on this
+            site, TerraFact and MethodFlow on their own subdomains. Each is launched from here and
+            keeps its own release cadence.
           </p>
         </div>
       </div>

@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * GEODESIA — STATIC OUTPUT AUDIT
+ * ALETHEVIS — STATIC OUTPUT AUDIT
  * ===========================================================================
  * Post-build QA for `dist/` (plain Node 24, zero dependencies).
  *
@@ -37,18 +37,18 @@ const MAX_DESCRIPTION = 165;
  *  actually downloads). Raw size is reported alongside for context. */
 const JS_BUDGET_BYTES = 120 * 1024;
 
-const USAGE = `Geodesia static output audit
+const USAGE = `Alethevis static output audit
 
 Usage: node scripts/check-output.mjs [options]
 
 Options:
   --dist <dir>   dist directory to audit (default: <repo>/dist)
-  --base <url>   canonical site origin (default: https://geodesia.online)
+  --base <url>   canonical site origin (default: https://www.alethevis.org)
   --offline      skip the network reachability probe (warning-only check)
   --help         show this help`;
 
 function parseArgs(argv) {
-  const options = { dist: null, base: 'https://geodesia.online', offline: false };
+  const options = { dist: null, base: 'https://www.alethevis.org', offline: false };
   for (let index = 0; index < argv.length; index += 1) {
     const arg = argv[index];
     if (arg === '--help' || arg === '-h') {
@@ -70,7 +70,7 @@ function parseArgs(argv) {
     }
   }
   if (!options.dist) options.dist = join(PROJECT_ROOT, 'dist');
-  if (process.env.GEODESIA_QA_OFFLINE === '1') options.offline = true;
+  if (process.env.ALETHEVIS_QA_OFFLINE === '1') options.offline = true;
   options.base = options.base.replace(/\/+$/, '');
   return options;
 }
@@ -231,7 +231,7 @@ function tagAttribute(html, tagName, attribute) {
 /* ------------------------------------------------------------------------- */
 
 if (!existsSync(DIST) || !statSync(DIST).isDirectory()) {
-  console.error(`\nGEODESIA OUTPUT AUDIT — FAIL`);
+  console.error(`\nALETHEVIS OUTPUT AUDIT — FAIL`);
   console.error(`dist directory not found: ${DIST}`);
   console.error('Run `npx astro build` first.\n');
   process.exit(1);
@@ -487,7 +487,7 @@ runCheck('seo:open-graph', () => {
         failures.push({
           file: page.relPath,
           message: `og:image is not an absolute https URL: "${page.og.image}".`,
-          fix: 'Point og:image at a self-hosted https asset (e.g. /og/geodesia-og.png).',
+          fix: 'Point og:image at a self-hosted https asset (e.g. /og/alethevis-og.png).',
         });
       } else if (parsed.host === SITE_HOST) {
         const asset = parsed.pathname.replace(/^\//, '');
@@ -628,7 +628,7 @@ runCheck('sitemap:exists', () => {
         {
           file: 'sitemap.xml',
           message: 'dist/sitemap.xml does not exist.',
-          fix: 'Enable @astrojs/sitemap in astro.config.mjs (site must be https://geodesia.online).',
+          fix: 'Enable @astrojs/sitemap in astro.config.mjs (site must be https://www.alethevis.org).',
         },
       ],
     };
@@ -1296,8 +1296,8 @@ runCheck('assets:no-dynamic-css-preload', () => {
 
 runCheck('assets:social-card', () => {
   const required = [
-    ['og/geodesia-og.png', 'Open Graph card'],
-    ['brand/geodesia-mark-32.png', '32px brand mark'],
+    ['og/alethevis-og.png', 'Open Graph card'],
+    ['brand/alethevis-mark-32.png', '32px brand mark'],
   ];
   const failures = [];
   for (const [relPath, label] of required) {
@@ -1310,6 +1310,39 @@ runCheck('assets:social-card', () => {
     }
   }
   return { detail: required.map(([relPath]) => relPath).join(', '), failures };
+});
+
+/**
+ * Rebrand gate: nothing in the shipped artifact may name the former brand.
+ * The one permitted exception is the existing Cloudflare Worker hostname
+ * (`geodesia-proxy…`), which is deployed infrastructure rather than copy; it is
+ * renamed by updating the single constant in `basemap.ts` plus this allow-list.
+ */
+const LEGACY_BRAND_HOST = 'geodesia-proxy.254konzani.workers.dev';
+
+runCheck('brand:no-legacy-name', () => {
+  const textFiles = relFiles.filter((relPath) =>
+    /\.(html|js|css|json|xml|txt|webmanifest|svg)$/i.test(relPath),
+  );
+  const failures = [];
+  let scanned = 0;
+  for (const relPath of textFiles) {
+    const text = readText(join(DIST, relPath));
+    scanned += 1;
+    const matches = text.match(/[^\s"'<>()]*geodesia[^\s"'<>()]*/gi) ?? [];
+    const offending = [...new Set(matches.filter((value) => !value.includes(LEGACY_BRAND_HOST)))];
+    if (offending.length > 0) {
+      failures.push({
+        file: relPath,
+        message: `Legacy brand token(s) in the built artifact: ${offending.slice(0, 4).join(', ')}`,
+        fix: 'Rename the string to Alethevis / alethevis.org; only the edge worker hostname may keep the old name.',
+      });
+    }
+  }
+  return {
+    detail: `${scanned} built file(s) scanned; legacy brand tokens outside the edge worker hostname: ${failures.length}`,
+    failures,
+  };
 });
 
 /* ------------------------------------------------------------------------- */
@@ -1335,7 +1368,7 @@ const PROJECT_FILES = {
 };
 
 /**
- * Basemap hosts the shipped layer stack is REQUIRED to use: the Geodesia edge
+ * Basemap hosts the shipped layer stack is REQUIRED to use: the Alethevis edge
  * worker (primary), Esri World_Imagery + the Reference/labels overlay, CARTO,
  * OpenStreetMap, and OpenTopoMap. Kept as an explicit contract here — not only
  * derived from `basemap.ts` — so the deployment gate still protects the tile
@@ -1443,7 +1476,7 @@ runCheck('sw:file', () => {
   }
   const bytes = bytesOf(swFile);
   const text = readText(swFile);
-  const hasTileCache = text.includes('geodesia-tiles-');
+  const hasTileCache = text.includes('alethevis-tiles-');
   const hasFetch = /addEventListener\(\s*['"]fetch['"]/.test(text);
   if (bytes < 2048) {
     failures.push({
@@ -1455,8 +1488,8 @@ runCheck('sw:file', () => {
   if (!hasTileCache) {
     failures.push({
       file: 'sw.js',
-      message: "sw.js does not define a `geodesia-tiles-` cache.",
-      fix: 'Name the tile cache with the `geodesia-tiles-` prefix.',
+      message: "sw.js does not define a `alethevis-tiles-` cache.",
+      fix: 'Name the tile cache with the `alethevis-tiles-` prefix.',
     });
   }
   if (!hasFetch) {
@@ -1714,7 +1747,7 @@ runCheck('content:basemap-claims', () => {
       failures.push({
         file: page.relPath,
         message: `Page appears to claim OpenStreetMap is the only basemap source: "${String(match[0]).replace(/\s+/g, ' ').slice(0, 140)}".`,
-        fix: 'Update copy to describe the provider chain (Geodesia edge → Esri → CARTO → OSM fallback).',
+        fix: 'Update copy to describe the provider chain (Alethevis edge → Esri → CARTO → OSM fallback).',
       });
       break;
     }
@@ -1978,7 +2011,7 @@ async function probeEndpoint(url) {
       method,
       redirect: 'follow',
       signal: AbortSignal.timeout(6000),
-      headers: { 'user-agent': 'Geodesia-QA/1.0 (static output audit)' },
+      headers: { 'user-agent': 'Alethevis-QA/1.0 (static output audit)' },
     });
     return response.status;
   };
@@ -2072,7 +2105,7 @@ const totalChecks = results.length;
 const failedChecks = results.filter((result) => result.failures.length > 0).length;
 
 console.log('');
-console.log('GEODESIA — STATIC OUTPUT AUDIT');
+console.log('ALETHEVIS — STATIC OUTPUT AUDIT');
 console.log(`dist: ${DIST}`);
 console.log(`site: ${SITE}`);
 console.log('');

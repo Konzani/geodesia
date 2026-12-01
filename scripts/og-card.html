@@ -2,7 +2,7 @@
 <html lang="en">
   <head>
     <meta charset="utf-8" />
-    <title>Geodesia — social preview card</title>
+    <title>Alethevis — social preview card</title>
     <style>
       @font-face {
         font-family: 'Plex Sans';
@@ -40,34 +40,32 @@
 
       body {
         position: relative;
-        background: #f6f3ec;
-        color: #0e1413;
-        font-family: 'Plex Sans', sans-serif;
+        background: #0B1426;
+        color: #E8E4D9;
+        font-family: 'Plex Sans', 'Segoe UI', Helvetica, Arial, sans-serif;
         -webkit-font-smoothing: antialiased;
       }
 
-      /* cartographic rule grid */
-      .grid {
+      /* cartographic hairline graticule — drawn, never a gradient */
+      .graticule {
         position: absolute;
         inset: 0;
-        background-image:
-          linear-gradient(rgba(11, 15, 14, 0.045) 1px, transparent 1px),
-          linear-gradient(90deg, rgba(11, 15, 14, 0.045) 1px, transparent 1px);
-        background-size: 40px 40px;
-        background-position: -1px -1px;
+        width: 1200px;
+        height: 630px;
+        display: block;
       }
 
       .frame {
         position: absolute;
         inset: 28px;
-        border: 1px solid rgba(11, 15, 14, 0.14);
+        border: 1px solid rgba(232, 228, 217, 0.16);
       }
 
       .corner {
         position: absolute;
         width: 11px;
         height: 11px;
-        border: 1px solid #0e1413;
+        border: 1px solid rgba(232, 228, 217, 0.55);
       }
       .corner--tl { top: -1px; left: -1px; border-right: 0; border-bottom: 0; }
       .corner--tr { top: -1px; right: -1px; border-left: 0; border-bottom: 0; }
@@ -92,132 +90,134 @@
       .brand svg { display: block; }
 
       .brand__name {
-        font-weight: 600;
-        font-size: 33px;
-        letter-spacing: -0.028em;
+        font-family: 'Plex Mono', 'Consolas', monospace;
+        font-weight: 500;
+        font-size: 27px;
+        letter-spacing: 0.14em;
         line-height: 1;
+        color: #E8E4D9;
+        padding-top: 2px;
       }
 
       .brand__rule {
         width: 1px;
         height: 26px;
-        background: rgba(11, 15, 14, 0.2);
+        background: rgba(232, 228, 217, 0.22);
         margin: 0 4px;
       }
 
       .brand__tag {
-        font-family: 'Plex Mono', monospace;
-        font-size: 12px;
-        font-weight: 500;
-        letter-spacing: 0.16em;
+        font-family: 'Plex Mono', 'Consolas', monospace;
+        font-size: 11.5px;
+        font-weight: 400;
+        letter-spacing: 0.18em;
         text-transform: uppercase;
-        color: #4b5c55;
+        color: #A6AFBE;
         padding-top: 2px;
       }
 
       .stamp {
         margin-left: auto;
         text-align: right;
-        font-family: 'Plex Mono', monospace;
-        font-size: 11px;
+        font-family: 'Plex Mono', 'Consolas', monospace;
+        font-size: 10.5px;
         letter-spacing: 0.13em;
         text-transform: uppercase;
-        color: #68796f;
-        line-height: 1.7;
+        color: #A6AFBE;
+        line-height: 1.75;
       }
 
       /* ---- headline ---- */
       .headline {
         margin-top: 62px;
-        font-size: 57px;
+        font-size: 54px;
         font-weight: 600;
-        letter-spacing: -0.035em;
-        line-height: 1.04;
-        max-width: 720px;
+        letter-spacing: -0.032em;
+        line-height: 1.06;
+        max-width: 600px;
+        color: #E8E4D9;
       }
 
       .headline em {
         font-style: normal;
-        color: #c0451e;
+        color: #B08D3F;
       }
 
       .sub {
-        margin-top: 22px;
-        font-size: 18px;
+        margin-top: 20px;
+        font-size: 17px;
         line-height: 1.5;
-        color: #35443f;
-        max-width: 620px;
+        color: #C2C7CF;
+        max-width: 552px;
       }
 
       /* ---- instrument chips ---- */
       .chips {
         margin-top: auto;
         display: flex;
-        gap: 0;
-        border-top: 1px solid rgba(11, 15, 14, 0.14);
+        align-items: flex-end;
+        border-top: 1px solid rgba(232, 228, 217, 0.14);
         padding-top: 18px;
       }
 
       .chip {
-        font-family: 'Plex Mono', monospace;
+        font-family: 'Plex Mono', 'Consolas', monospace;
         font-size: 11.5px;
         letter-spacing: 0.12em;
         text-transform: uppercase;
-        color: #26322e;
+        color: #C2C7CF;
         padding-right: 26px;
         margin-right: 26px;
-        border-right: 1px solid rgba(11, 15, 14, 0.14);
+        border-right: 1px solid rgba(232, 228, 217, 0.14);
         white-space: nowrap;
       }
 
-      .chip:last-child { border-right: 0; margin-right: 0; padding-right: 0; }
+      .chip:last-of-type { border-right: 0; margin-right: 0; padding-right: 0; }
 
       .chip b {
-        color: #c0451e;
+        color: #B08D3F;
         font-weight: 500;
         margin-right: 8px;
       }
 
       .domain {
         margin-left: auto;
-        font-family: 'Plex Mono', monospace;
+        font-family: 'Plex Mono', 'Consolas', monospace;
         font-size: 12px;
         letter-spacing: 0.1em;
-        color: #0e1413;
+        color: #E8E4D9;
       }
 
       /* ---- profile figure ---- */
       .figure {
         position: absolute;
         right: 44px;
-        top: 118px;
+        top: 122px;
         width: 430px;
-        opacity: 0.95;
       }
 
       .figlabel {
         position: absolute;
-        right: 6px;
-        top: 96px;
-        font-family: 'Plex Mono', monospace;
+        left: 726px;
+        top: 128px;
+        font-family: 'Plex Mono', 'Consolas', monospace;
         font-size: 9.5px;
         letter-spacing: 0.16em;
         text-transform: uppercase;
-        color: #68796f;
-      }
-
-      .bottomline {
-        position: absolute;
-        left: 28px;
-        right: 28px;
-        bottom: 92px;
-        height: 1px;
-        background: rgba(11, 15, 14, 0.1);
+        color: #7E8CA3;
       }
     </style>
   </head>
   <body>
-    <div class="grid"></div>
+    <svg class="graticule" viewBox="0 0 1200 630" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+      <defs>
+        <pattern id="graticule" width="40" height="40" patternUnits="userSpaceOnUse">
+          <path d="M40 0H0V40" fill="none" stroke="rgba(232,228,217,0.05)" stroke-width="1" />
+        </pattern>
+      </defs>
+      <rect width="1200" height="630" fill="url(#graticule)" />
+    </svg>
+
     <div class="frame">
       <span class="corner corner--tl"></span>
       <span class="corner corner--tr"></span>
@@ -229,7 +229,7 @@
     <div class="figlabel">Fig. 1 — Cross-section</div>
     <div class="figure">
       <svg viewBox="0 0 430 190" fill="none" xmlns="http://www.w3.org/2000/svg">
-        <g stroke="rgba(11,15,14,0.10)" stroke-width="1">
+        <g stroke="rgba(232,228,217,0.10)" stroke-width="1">
           <line x1="0" y1="40" x2="430" y2="40"></line>
           <line x1="0" y1="80" x2="430" y2="80"></line>
           <line x1="0" y1="120" x2="430" y2="120"></line>
@@ -237,40 +237,40 @@
         </g>
         <path
           d="M0 160 L22 152 L45 154 L68 143 L90 132 L112 112 L135 106 L158 93 L180 79 L203 59 L225 44 L248 62 L270 74 L293 87 L315 100 L338 111 L360 122 L383 128 L405 133 L430 138 L430 190 L0 190 Z"
-          fill="rgba(46,111,104,0.12)"
+          fill="rgba(169,188,203,0.12)"
         ></path>
         <path
           d="M0 160 L22 152 L45 154 L68 143 L90 132 L112 112 L135 106 L158 93 L180 79 L203 59 L225 44 L248 62 L270 74 L293 87 L315 100 L338 111 L360 122 L383 128 L405 133 L430 138"
-          stroke="#2e6f68"
+          stroke="#A9BCCB"
           stroke-width="2"
           stroke-linejoin="round"
           stroke-linecap="round"
         ></path>
-        <circle cx="225" cy="44" r="4" fill="#c0451e"></circle>
-        <line x1="225" y1="38" x2="225" y2="24" stroke="#c0451e" stroke-width="1"></line>
-        <text x="225" y="18" fill="#c0451e" font-family="Plex Mono, monospace" font-size="9.5" text-anchor="middle" letter-spacing="0.1em">
+        <circle cx="225" cy="44" r="4" fill="#B08D3F"></circle>
+        <line x1="225" y1="38" x2="225" y2="24" stroke="#B08D3F" stroke-width="1"></line>
+        <text x="225" y="18" fill="#B08D3F" font-family="Plex Mono, Consolas, monospace" font-size="9.5" text-anchor="middle" letter-spacing="0.1em">
           2 148 m
         </text>
-        <line x1="0" y1="190" x2="430" y2="190" stroke="rgba(11,15,14,0.35)" stroke-width="1"></line>
-        <text x="0" y="184" fill="#68796f" font-family="Plex Mono, monospace" font-size="9.5" text-anchor="start">A</text>
-        <text x="430" y="184" fill="#68796f" font-family="Plex Mono, monospace" font-size="9.5" text-anchor="end">B</text>
+        <line x1="0" y1="190" x2="430" y2="190" stroke="rgba(232,228,217,0.38)" stroke-width="1"></line>
+        <text x="0" y="184" fill="#7E8CA3" font-family="Plex Mono, Consolas, monospace" font-size="9.5" text-anchor="start">A</text>
+        <text x="430" y="184" fill="#7E8CA3" font-family="Plex Mono, Consolas, monospace" font-size="9.5" text-anchor="end">B</text>
       </svg>
     </div>
 
     <div class="content">
       <div class="brand">
         <svg width="56" height="56" viewBox="0 0 48 48" xmlns="http://www.w3.org/2000/svg">
-          <rect width="48" height="48" rx="10" fill="#0E1413"></rect>
-          <g stroke="#F6F3EC" stroke-opacity="0.10" stroke-width="1" stroke-linecap="square">
+          <rect width="48" height="48" rx="10" fill="#131E35"></rect>
+          <g stroke="#E8E4D9" stroke-opacity="0.10" stroke-width="1" stroke-linecap="square">
             <path d="M16 9V39"></path>
             <path d="M32 9V39"></path>
             <path d="M9 16H39"></path>
             <path d="M9 32H39"></path>
           </g>
-          <path d="M24 11 L36.5 36 H11.5 Z" fill="none" stroke="#F6F3EC" stroke-width="3" stroke-linejoin="miter"></path>
-          <circle cx="24" cy="28.2" r="3.6" fill="#C0451E"></circle>
+          <path d="M24 11 L36.5 36 H11.5 Z" fill="none" stroke="#E8E4D9" stroke-width="3" stroke-linejoin="miter"></path>
+          <circle cx="24" cy="28.2" r="3.6" fill="#B08D3F"></circle>
         </svg>
-        <span class="brand__name">Geodesia</span>
+        <span class="brand__name">ALETHEVIS</span>
         <span class="brand__rule"></span>
         <span class="brand__tag">Spatial instruments</span>
         <span class="stamp">
@@ -279,20 +279,19 @@
         </span>
       </div>
 
-      <h1 class="headline">Terrain, area and land units — <em>computed in the browser</em>.</h1>
+      <h1 class="headline">Terrain, area and units — <em>computed in the browser.</em></h1>
       <p class="sub">
-        Survey-grade elevation profiles, polygon area from coordinates, and cadastral unit
-        conversion. Verified geodesic maths, CSV/JSON/PDF export, no account.
+        Elevation cross-sections, parcel areas from coordinates, and land unit conversion.
+        Verified geodesic maths, CSV/JSON/PDF export, no account.
       </p>
     </div>
 
-    <div class="bottomline"></div>
     <div class="content" style="justify-content: flex-end; padding-top: 0;">
       <div class="chips">
         <span class="chip"><b>01</b>Terrain profile</span>
         <span class="chip"><b>02</b>Polygon area</span>
         <span class="chip"><b>03</b>Land units</span>
-        <span class="domain">geodesia.online</span>
+        <span class="domain">alethevis.org</span>
       </div>
     </div>
   </body>

@@ -1,12 +1,15 @@
 ---
 /**
- * Geodesia channel mark — inline SVG so it costs zero requests and can be
+ * Alethevis channel mark — inline SVG so it costs zero requests and can be
  * painted before any font or script loads (LCP discipline).
  *
  * Geometry is fixed on a 48-unit grid: tile r10, trigon apex (24,11),
  * base (11.5,36)–(36.5,36), station dot (24,28.2) r3.6.
  * Colours are the permanent brand constants, not theme tokens: the mark must
- * read identically on paper, basalt and in print.
+ * read identically on slate, on survey paper and in print.
+ *   tile      #131E35  raised slate
+ *   trigon    #E8E4D9  muted off-white
+ *   station   #B08D3F  brass
  */
 interface Props {
   /** Rendered square size in px. */
@@ -28,16 +31,16 @@ const { size = 26, class: className = '', decorative = true } = Astro.props;
   xmlns="http://www.w3.org/2000/svg"
   role={decorative ? 'presentation' : 'img'}
   aria-hidden={decorative ? 'true' : undefined}
-  aria-label={decorative ? undefined : 'Geodesia channel mark'}
+  aria-label={decorative ? undefined : 'Alethevis channel mark'}
 >
-  {!decorative && <title>Geodesia channel mark</title>}
-  <rect width="48" height="48" rx="10" fill="#0E1413" />
-  <g stroke="#F6F3EC" stroke-opacity="0.10" stroke-width="1" stroke-linecap="square">
+  {!decorative && <title>Alethevis channel mark</title>}
+  <rect width="48" height="48" rx="10" fill="#131E35" />
+  <g stroke="#E8E4D9" stroke-opacity="0.10" stroke-width="1" stroke-linecap="square">
     <path d="M16 9V39"></path>
     <path d="M32 9V39"></path>
     <path d="M9 16H39"></path>
     <path d="M9 32H39"></path>
   </g>
-  <path d="M24 11 L36.5 36 H11.5 Z" fill="none" stroke="#F6F3EC" stroke-width="3" stroke-linejoin="miter"></path>
-  <circle cx="24" cy="28.2" r="3.6" fill="#C0451E"></circle>
+  <path d="M24 11 L36.5 36 H11.5 Z" fill="none" stroke="#E8E4D9" stroke-width="3" stroke-linejoin="miter"></path>
+  <circle cx="24" cy="28.2" r="3.6" fill="#B08D3F"></circle>
 </svg>

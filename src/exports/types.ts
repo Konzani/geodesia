@@ -1,11 +1,11 @@
 /**
- * GEODESIA — EXPORT PIPELINE CONTRACT (`/src/exports/`)
+ * ALETHEVIS — EXPORT PIPELINE CONTRACT (`/src/exports/`)
  * ---------------------------------------------------------------------------
  * All exports are generated client-side. No server, no network.
  *
  * Design rules
  *  - Every export is a deliberate, engineering-grade artefact: it carries the
- *    tool name, the geodesia.online attribution, and an ISO-8601 timestamp.
+ *    tool name, the alethevis.org attribution, and an ISO-8601 timestamp.
  *  - CSV columns are declared by the caller (label + unit) so the sheet is
  *    self-describing when opened cold in Excel.
  *  - JSON is a verification document: stable top-level keys, no undefined.
@@ -108,13 +108,13 @@ export declare function buildPDF(spec: PdfReportSpec): Promise<Uint8Array>;
 /* ------------------------------------------------------------------------- */
 
 export interface VerificationEnvelope<T = unknown> {
-  schema: 'geodesia.report/v1';
+  schema: 'alethevis.report/v1';
   tool: string;
   title: string;
   generatedAt: string;
   engine: {
-    name: 'Geodesia';
-    url: 'https://geodesia.online';
+    name: 'Alethevis';
+    url: 'https://alethevis.org';
     datum: 'WGS 84';
     ellipsoid: string;
     method: string;
@@ -140,5 +140,5 @@ export declare function buildVerification<T>(
 /** Format an ISO-8601 timestamp (UTC, second precision) for every artefact. */
 export declare function timestamp(date?: Date): string;
 
-/** Suggested filename helper: `geodesia-terrain-profile-2026-11-15T00-04-40Z`. */
+/** Suggested filename helper: `alethevis-terrain-profile-2026-11-15T00-04-40Z`. */
 export declare function exportFilename(slug: string, ext: string, date?: Date): string;

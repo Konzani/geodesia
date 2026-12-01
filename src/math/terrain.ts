@@ -1,5 +1,5 @@
 /**
- * Geodesia — terrain profile statistics
+ * Alethevis — terrain profile statistics
  * ---------------------------------------------------------------------------
  * Turns an ordered, distance-cumulative elevation series into the metrics the
  * Terrain Profile instrument shows: gain, descent, net, min/max/range/mean,

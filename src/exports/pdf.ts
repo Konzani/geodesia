@@ -1,12 +1,12 @@
 /**
- * GEODESIA — PDF FIELD REPORT (pdf-lib, A4 portrait, 40 pt margins)
+ * ALETHEVIS — PDF FIELD REPORT (pdf-lib, A4 portrait, 40 pt margins)
  * ===========================================================================
  * A deliberate "surveyor's field report sheet", not a dashboard:
  *   - brand mark redrawn with vector primitives (tile + graticule + trigon +
- *     station dot), geometry taken from `public/brand/geodesia-mark.svg`
+ *     station dot), geometry taken from `public/brand/alethevis-mark.svg`
  *   - uppercase tracked micro-labels, mono (Courier) figures, hairline rules
  *   - full masthead on page 1, compact running header on continuation pages
- *   - footer on every page: `geodesia.online · client-side computation · WGS 84`
+ *   - footer on every page: `alethevis.org · client-side computation · WGS 84`
  *     plus `Page n of m`
  *
  * BUNDLE DISCIPLINE
@@ -43,19 +43,19 @@ const CONTENT_WIDTH = CONTENT_RIGHT - CONTENT_LEFT;
 const BODY_BOTTOM = 62;
 const FOOTER_RULE_Y = 46;
 const FOOTER_BASELINE = 31;
-const FOOTER_TEXT = 'geodesia.online · client-side computation · WGS 84';
+const FOOTER_TEXT = 'alethevis.org · client-side computation · WGS 84';
 
 /** Brand palette — numeric copies of `src/ui/styles/tokens.css` values
  *  (CSS custom properties are not reachable from the PDF renderer). */
 const PALETTE = {
-  paper: [246, 243, 236], // #F6F3EC survey paper
-  ink: [14, 20, 19], // #0E1413 basalt ink
-  inkStrong: [11, 15, 14], // #0B0F0E
-  inkSoft: [53, 68, 63], // #35443F
-  inkMuted: [75, 92, 85], // #4B5C55
-  line: [214, 208, 190], // #D6D0BE
-  lineSoft: [229, 224, 210], // #E5E0D2
-  signal: [192, 69, 30], // #C0451E signal vermilion
+  paper: [241, 236, 224], // #F1ECE0 survey paper
+  ink: [11, 20, 38], // #0B1426 slate ink
+  inkStrong: [7, 14, 27], // #070E1B
+  inkSoft: [52, 68, 95], // #34445F
+  inkMuted: [78, 92, 116], // #4E5C74
+  line: [217, 210, 193], // #D9D2C1
+  lineSoft: [231, 225, 211], // #E7E1D3
+  signal: [122, 95, 38], // #7A5F26 brass (print-safe)
 } as const;
 
 type PaletteKey = keyof typeof PALETTE;
@@ -301,7 +301,7 @@ function hairline(
 }
 
 /* ------------------------------------------------------------------------- */
-/* brand mark — redrawn from public/brand/geodesia-mark.svg, 48-unit grid      */
+/* brand mark — redrawn from public/brand/alethevis-mark.svg, 48-unit grid      */
 /* ------------------------------------------------------------------------- */
 
 const MARK_GRID = 48;
@@ -386,7 +386,7 @@ function drawMasthead(ctx: Report): void {
   drawBrandMark(ctx, CONTENT_LEFT, top, 34);
 
   const wordX = CONTENT_LEFT + 34 + 12;
-  drawText(ctx, 'GEODESIA', wordX, top - 17.5, {
+  drawText(ctx, 'ALETHEVIS', wordX, top - 17.5, {
     font: ctx.fonts.sansBold,
     size: 19,
     color: ctx.colors.ink,
@@ -440,7 +440,7 @@ function drawMasthead(ctx: Report): void {
 
 function drawRunningHeader(ctx: Report): void {
   const top = PAGE_HEIGHT - MARGIN;
-  drawText(ctx, 'GEODESIA', CONTENT_LEFT, top - 3, {
+  drawText(ctx, 'ALETHEVIS', CONTENT_LEFT, top - 3, {
     font: ctx.fonts.sansBold,
     size: 8.5,
     color: ctx.colors.ink,
@@ -845,7 +845,7 @@ async function rasteriseChart(
       canvas.height = Math.max(1, Math.round(height * pixelRatio));
       const context = canvas.getContext('2d');
       if (!context) return null;
-      context.fillStyle = '#F6F3EC';
+      context.fillStyle = '#F1ECE0';
       context.fillRect(0, 0, canvas.width, canvas.height);
       context.drawImage(image, 0, 0, canvas.width, canvas.height);
 
@@ -949,13 +949,13 @@ function drawFooters(ctx: Report): void {
 
 function applyMetadata(ctx: Report, documentTitle: string | undefined): void {
   const { doc } = ctx;
-  const title = sanitizeText(documentTitle || ctx.title) || 'Geodesia report';
+  const title = sanitizeText(documentTitle || ctx.title) || 'Alethevis report';
   doc.setTitle(title);
-  doc.setAuthor('Geodesia');
-  doc.setSubject(`Survey computation report - geodesia.report/v1 - ${sanitizeText(ctx.tool)}`);
-  doc.setKeywords(['Geodesia', 'survey', 'WGS 84', sanitizeText(ctx.tool)]);
-  doc.setProducer('Geodesia (pdf-lib, client-side)');
-  doc.setCreator('https://geodesia.online');
+  doc.setAuthor('Alethevis');
+  doc.setSubject(`Survey computation report - alethevis.report/v1 - ${sanitizeText(ctx.tool)}`);
+  doc.setKeywords(['Alethevis', 'survey', 'WGS 84', sanitizeText(ctx.tool)]);
+  doc.setProducer('Alethevis (pdf-lib, client-side)');
+  doc.setCreator('https://alethevis.org');
   doc.setCreationDate(ctx.meta.generatedAt ?? new Date());
   doc.setModificationDate(new Date(ctx.meta.generatedAt?.getTime() ?? Date.now()));
 }
@@ -1087,7 +1087,7 @@ function stampDate(date: Date): string {
   return date.toISOString().replace(/\.\d{3}Z$/, 'Z');
 }
 
-/** `geodesia-<slug>-<ISO stamp with colons replaced>.pdf`. */
+/** `alethevis-<slug>-<ISO stamp with colons replaced>.pdf`. */
 function pdfFilename(meta: ExportMeta, date: Date): string {
   const slug = String(meta.tool ?? 'report')
     .normalize('NFKD')
@@ -1096,7 +1096,7 @@ function pdfFilename(meta: ExportMeta, date: Date): string {
     .replace(/[^a-z0-9]+/g, '-')
     .replace(/^-+|-+$/g, '')
     .slice(0, 80);
-  return `geodesia-${slug || 'report'}-${stampDate(date).replace(/:/g, '-')}.pdf`;
+  return `alethevis-${slug || 'report'}-${stampDate(date).replace(/:/g, '-')}.pdf`;
 }
 
 /** Copy a Uint8Array into a plain ArrayBuffer (`BlobPart` typing + isolation). */

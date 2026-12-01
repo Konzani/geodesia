@@ -1,5 +1,5 @@
 /**
- * GEODESIA — EXPORT PIPELINE TESTS
+ * ALETHEVIS — EXPORT PIPELINE TESTS
  * ---------------------------------------------------------------------------
  * Runs in plain Node (vitest default environment). The PDF tests load the
  * generated document back with `PDFDocument.load` and then decode every page
@@ -259,7 +259,7 @@ describe('buildCSVBlob', () => {
     const blob = buildCSVBlob(
       [{ key: 'a', label: 'Alpha' }],
       [{ a: 1 }],
-      ['geodesia.online — Terrain Profile', 'generated: 2026-11-15T00:04:40Z'],
+      ['alethevis.org — Terrain Profile', 'generated: 2026-11-15T00:04:40Z'],
     );
     expect(blob.type).toContain('text/csv');
     const bytesBytes = await blobBytes(blob);
@@ -267,7 +267,7 @@ describe('buildCSVBlob', () => {
     /* Blob.text() strips a leading BOM during UTF-8 decode, so keep the BOM
      * assertion on the raw bytes above and assert the decoded payload here. */
     const text = await blobText(blob);
-    expect(text.startsWith('# geodesia.online')).toBe(true);
+    expect(text.startsWith('# alethevis.org')).toBe(true);
     expect(text).toContain('# generated: 2026-11-15T00:04:40Z');
     expect(text).toContain('\r\n');
   });
@@ -325,10 +325,10 @@ describe('JSON verification artefacts', () => {
   it('produce filesystem-safe export filenames', () => {
     const date = new Date('2026-11-15T00:04:40Z');
     expect(exportFilename('Terrain Profile', 'CSV', date)).toBe(
-      'geodesia-terrain-profile-2026-11-15T00-04-40Z.csv',
+      'alethevis-terrain-profile-2026-11-15T00-04-40Z.csv',
     );
     expect(exportFilename('Polygon / Area', 'json', date)).toBe(
-      'geodesia-polygon-area-2026-11-15T00-04-40Z.json',
+      'alethevis-polygon-area-2026-11-15T00-04-40Z.json',
     );
   });
 
@@ -354,10 +354,10 @@ describe('JSON verification artefacts', () => {
       'results',
       'notes',
     ]);
-    expect(envelope.schema).toBe('geodesia.report/v1');
+    expect(envelope.schema).toBe('alethevis.report/v1');
     expect(envelope.engine).toEqual({
-      name: 'Geodesia',
-      url: 'https://geodesia.online',
+      name: 'Alethevis',
+      url: 'https://alethevis.org',
       datum: 'WGS 84',
       ellipsoid: 'WGS 84 (a = 6378137 m, 1/f = 298.257223563)',
       method: 'geodesic inverse',
@@ -367,7 +367,7 @@ describe('JSON verification artefacts', () => {
     const blob = buildJSONBlob(envelope);
     expect(blob.type).toContain('application/json');
     const text = await blobText(blob);
-    expect(text.startsWith('{\n  "schema": "geodesia.report/v1",')).toBe(true);
+    expect(text.startsWith('{\n  "schema": "alethevis.report/v1",')).toBe(true);
     expect(JSON.parse(text)).toEqual(envelope);
   });
 });
@@ -384,23 +384,23 @@ describe('buildPDF / exportPDF', () => {
     const doc = await PDFDocument.load(bytes);
     expect(doc.getPageCount()).toBeGreaterThanOrEqual(2);
     expect(doc.getTitle()).toBe('Terrain Profile Report');
-    expect(doc.getAuthor()).toBe('Geodesia');
+    expect(doc.getAuthor()).toBe('Alethevis');
     for (const page of doc.getPages()) {
       expect(page.getWidth()).toBeCloseTo(PAGE_WIDTH, 1);
       expect(page.getHeight()).toBeCloseTo(PAGE_HEIGHT, 1);
     }
 
     const streams = await pageContentStreams(bytes);
-    /* vector brand mark: basalt tile fill + signal station dot on page 1 */
-    expect(streams[0]).toContain('0.054901960784313725 0.0784313725490196 0.07450980392156863 rg');
-    expect(streams[0]).toContain('0.7529411764705882 0.27058823529411763 0.11764705882352941 rg');
+    /* vector brand mark: slate tile fill + brass station dot on page 1 */
+    expect(streams[0]).toContain('0.043137254901960784 0.0784313725490196 0.14901960784313725 rg');
+    expect(streams[0]).toContain('0.47843137254901963 0.37254901960784315 0.14901960784313725 rg');
     /* triangle path present in the mark (SVG grid coordinates) */
     expect(streams[0]).toContain('24 11 m');
     /* chart is absent when not supplied: no image XObject is painted */
     expect(streams[0]).not.toMatch(/\/[A-Za-z0-9]+\s+Do\b/);
 
     const lines = mergeLines(await extractTextRuns(bytes));
-    expect(lines.some((line) => line.text === 'GEODESIA')).toBe(true);
+    expect(lines.some((line) => line.text === 'ALETHEVIS')).toBe(true);
   });
 
   it('paginates a 40-row table with a repeated header row and no lost rows', async () => {
@@ -479,7 +479,7 @@ describe('buildPDF / exportPDF', () => {
     for (let page = 0; page < total; page += 1) {
       const pageRuns = runs.filter((run) => run.page === page);
       expect(
-        pageRuns.some((run) => run.text === 'geodesia.online · client-side computation · WGS 84'),
+        pageRuns.some((run) => run.text === 'alethevis.org · client-side computation · WGS 84'),
       ).toBe(true);
       expect(pageRuns.some((run) => run.text === `Page ${page + 1} of ${total}`)).toBe(true);
     }
@@ -639,7 +639,7 @@ describe('polygon v2 exports — grid / geodesic / ground', () => {
     /* footer + page numbers on every page */
     for (let page = 0; page < doc.getPageCount(); page += 1) {
       const pageRuns = runs.filter((run) => run.page === page);
-      expect(pageRuns.some((run) => run.text === 'geodesia.online · client-side computation · WGS 84')).toBe(true);
+      expect(pageRuns.some((run) => run.text === 'alethevis.org · client-side computation · WGS 84')).toBe(true);
       expect(pageRuns.some((run) => run.text === `Page ${page + 1} of ${doc.getPageCount()}`)).toBe(true);
     }
 
@@ -697,7 +697,7 @@ describe('polygon v2 exports — grid / geodesic / ground', () => {
       'notes',
     ]);
     const parsed = JSON.parse(await blobText(buildJSONBlob(envelope))) as typeof envelope;
-    expect(parsed.schema).toBe('geodesia.report/v1');
+    expect(parsed.schema).toBe('alethevis.report/v1');
     expect(parsed.results.grid.area).toBeCloseTo(249360.006947, 6);
     expect(parsed.results.geodesic.area).toBeCloseTo(249197.01234, 6);
     expect(parsed.results.ground.area).toBeCloseTo(249326.296595, 6);
@@ -714,12 +714,12 @@ describe('polygon v2 exports — grid / geodesic / ground', () => {
         { key: 'bearing', label: 'Grid bearing', unit: 'deg' },
       ],
       LEG_ROWS.map((row) => ({ leg: row[0], grid: row[3], geodesic: row[4], ground: row[5], bearing: row[6] })),
-      ['geodesia.online — Polygon Area', 'reference system: UTM zone 37S', 'surfaces: grid, geodesic, ground (CSF)'],
+      ['alethevis.org — Polygon Area', 'reference system: UTM zone 37S', 'surfaces: grid, geodesic, ground (CSF)'],
     );
     const bytes = await blobBytes(blob);
     expect([...bytes.slice(0, 3)]).toEqual([0xef, 0xbb, 0xbf]);
     const text = await blobText(blob);
-    expect(text).toContain('# geodesia.online');
+    expect(text).toContain('# alethevis.org');
     expect(text).toContain('# reference system: UTM zone 37S');
     expect(text).toContain('Grid distance (m),Geodesic distance (m),Ground distance (m)');
     for (let index = 1; index <= 40; index += 1) {
