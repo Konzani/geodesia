@@ -3,24 +3,40 @@ import BaseLayout from '../layouts/BaseLayout.astro';
 import TerrainGlyph from '../ui/components/TerrainGlyph.astro';
 import Workspace from '../ui/tools/Workspace.tsx';
 import HubFilter from '../ui/hub/HubFilter.tsx';
-import { ENGINE, SITE, TOOLS, TOOL_ORDER } from '../seo/site';
+import { ECOSYSTEM, ENGINE, SITE, TOOLS, TOOL_ORDER } from '../seo/site';
+import { PLATFORM_COPY } from '../seo/content/platform';
 import {
   faqSchema,
   methodArticleSchema,
   organizationSchema,
+  platformCollectionSchema,
+  productListSchema,
+  productSchema,
   toolListSchema,
   toolSchema,
   websiteSchema,
 } from '../seo/schema';
 
-const title = 'Alethevis — Surveying, Land Suitability & Research Diagrams';
+const title = 'Alethevis — Spatial Instrument Platform & Tool Registry';
 const description =
-  'Elevation profiles, polygon area and land units in Alethevis Core; land suitability in TerraFact; method diagrams in MethodFlow — client-side, every method stated.';
+  'A platform for client-side spatial instruments: Alethevis Core land measurement, TerraFact land suitability, MethodFlow research diagrams — one method standard.';
 
 const faqs = [
   {
+    q: 'What is Alethevis?',
+    a: 'Alethevis is a platform for browser-based spatial instruments: one method standard, a registry of instruments and products, and client-side execution throughout. Alethevis Core runs the land-measurement instruments on this domain; TerraFact and MethodFlow are separate products on their own subdomains. The registry, not a fixed page list, defines what the platform offers, so the home page describes the platform and its current entries rather than a closed set of three tools.',
+  },
+  {
+    q: 'How are new tools and products added?',
+    a: 'An instrument is one record in the instrument registry plus a route; a product is one record in the product registry with its host, absolute URL, status, execution model and description. The hub cards, footer links, navigation, sitemap entries and JSON-LD are generated from those records. The build audit fails if an instrument route has no built page, an internal product has neither a page nor a path, or an external product is not an absolute https:// URL on its declared host.',
+  },
+  {
+    q: 'Do the subdomains share the same standards?',
+    a: 'Yes. TerraFact and MethodFlow deploy independently and keep their own release cadence, but they join the same platform standard: computation in the browser tab where the work happens, the method named beside the figure, exports that carry parameters, method and timestamp, and metadata generated from the shared registry. The hub links them as members of the platform rather than restating them, and Organization structured data lists them as parts.',
+  },
+  {
     q: 'What does Alethevis mean?',
-    a: 'Alethevis joins the Ancient Greek alētheia (ἀλήθεια), unconcealment — bringing ground truth out of obscurity into verifiable view — with the Latin vis, force, power or clarity of sight. The name states the thesis of the suite: the power of unconcealed ground truth.',
+    a: 'Alethevis joins the Ancient Greek alētheia (ἀλήθεια), unconcealment — bringing ground truth out of obscurity into verifiable view — with the Latin vis, force, power or clarity of sight. The name states the thesis of the platform: the power of unconcealed ground truth.',
   },
   {
     q: 'Is Alethevis free, and is an account needed?',
@@ -62,13 +78,19 @@ const faqs = [
 
 const homeFaq = faqs;
 
+/**
+ * The home graph is built from the two registries: one product node per
+ * ECOSYSTEM record, one instrument node per TOOL_ORDER entry, plus the
+ * platform-level CollectionPage that describes the hub as a directory.
+ */
 const schemas = [
   organizationSchema(),
   websiteSchema(),
+  platformCollectionSchema(),
+  productListSchema(),
+  ...ECOSYSTEM.map((app) => productSchema(app)),
   toolListSchema(),
-  toolSchema('terrain'),
-  toolSchema('polygon'),
-  toolSchema('converter'),
+  ...TOOL_ORDER.map((id) => toolSchema(id)),
   faqSchema(homeFaq),
   methodArticleSchema({
     headline: 'How Alethevis computes area, distance and elevation',
@@ -101,8 +123,8 @@ const features = [
     text: 'Real labels on every input, focus rings that survive the dark theme, chart sampling by arrow key, and a manual coordinate path for every map action.',
   },
   {
-    title: 'One standard, three products',
-    text: 'Alethevis is the parent standard for Alethevis Core, TerraFact and MethodFlow. TerraFact and MethodFlow run on their own subdomains and keep their own release cadence.',
+    title: 'One standard, a growing registry',
+    text: `The ${TOOL_ORDER.length} instruments and ${ECOSYSTEM.length} products on the platform are registry records. A new entry is one record; cards, footer links, sitemap entries and structured data follow from it.`,
   },
 ];
 ---
@@ -111,15 +133,18 @@ const features = [
   <section class="section section--flush hero container">
     <div class="hero__grid">
       <div class="hero__copy">
-        <p class="eyebrow">Alethevis · Parent standard for three products</p>
+        <p class="eyebrow">Alethevis · Spatial instrument platform</p>
         <h1 class="hero__title">
-          The power of <em>unconcealed ground truth</em>.
+          The platform for <em>unconcealed ground truth</em>.
         </h1>
         <p class="hero__lede">
-          Alethevis Core measures elevation, parcel area and land units on the WGS 84 ellipsoid;
-          TerraFact scores land suitability against browser-local rasters; MethodFlow drafts research
-          method as publication-grade diagrams. Every product computes in the browser tab and states
-          its method beside its figures. No account, no upload, no server-side compute.
+          Alethevis is a platform, not a fixed set of tools. A registry of client-side spatial
+          instruments runs on this domain — terrain profiles, parcel area from UTM or WGS 84, land
+          unit conversion — while TerraFact and MethodFlow operate as products on their own
+          subdomains. Every entry, on this domain or a subdomain, meets one standard: computation
+          in the browser tab, the method stated beside the figure, and an export that can be
+          re-derived. New instruments and products join the registry rather than redefining the
+          site.
         </p>
         <div class="hero__actions">
           <a class="btn btn--primary" href="#workspace">
@@ -128,13 +153,12 @@ const features = [
               <path d="M5 12h13M13 6l6 6-6 6"></path>
             </svg>
           </a>
-          <a class="btn" href="#method">Read the methods</a>
+          <a class="btn" href="#platform">Read the platform standard</a>
         </div>
         <p class="hero__note">
-          <span>Alethevis Core</span>
-          <span>TerraFact</span>
-          <span>MethodFlow</span>
+          {ECOSYSTEM.map((app) => <span>{app.name}</span>)}
           <span>Client-side</span>
+          <span>{TOOL_ORDER.length} instruments</span>
         </p>
       </div>
 
@@ -148,14 +172,65 @@ const features = [
     </div>
   </section>
 
+  <section class="section" id="platform" aria-labelledby="platform-title">
+    <div class="container">
+      <div class="section__head section__head--wide">
+        <p class="eyebrow">{PLATFORM_COPY.eyebrow}</p>
+        <h2 class="h-1" id="platform-title">{PLATFORM_COPY.heading}</h2>
+        <p class="lede" style="margin-top: var(--s-4);">{PLATFORM_COPY.lede}</p>
+      </div>
+
+      <div class="feature-grid" style="margin-top: var(--s-8);">
+        {
+          PLATFORM_COPY.guarantees.map((guarantee, index) => (
+            <article class="feature">
+              <p class="feature__index">{String(index + 1).padStart(2, '0')}</p>
+              <h3 class="feature__title">{guarantee.title}</h3>
+              <p class="feature__text">{guarantee.text}</p>
+            </article>
+          ))
+        }
+      </div>
+
+      <div class="split-2" style="margin-top: var(--s-10);">
+        <div class="panel">
+          <div class="panel__head">
+            <h3 class="panel__title">{PLATFORM_COPY.registry.heading}</h3>
+          </div>
+          <div class="panel__body stack stack--sm">
+            {PLATFORM_COPY.registry.paragraphs.map((paragraph) => <p class="body-sm">{paragraph}</p>)}
+            <p class="panel__meta">{PLATFORM_COPY.registry.note}</p>
+          </div>
+        </div>
+
+        <div class="panel">
+          <div class="panel__head">
+            <h3 class="panel__title">{PLATFORM_COPY.join.heading}</h3>
+          </div>
+          <div class="panel__body stack stack--sm">
+            <p class="body-sm">{PLATFORM_COPY.join.lede}</p>
+            <ol class="stack stack--sm body-sm" style="padding-left: var(--s-5); list-style: decimal;">
+              {PLATFORM_COPY.join.steps.map((step) => <li>{step}</li>)}
+            </ol>
+            <p class="body-sm">
+              The method statement in <a href="#method">How the numbers are produced</a> below is
+              the standard every entry is held to.
+            </p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
   <section class="section workspace" id="workspace" aria-labelledby="workspace-title">
     <div class="container">
       <div class="section__head">
-        <p class="eyebrow">Workspace</p>
-        <h2 class="h-1" id="workspace-title">Alethevis Core: three instruments, one bench</h2>
+        <p class="eyebrow">Alethevis Core · Workspace</p>
+        <h2 class="h-1" id="workspace-title">Alethevis Core: the instrument bench</h2>
         <p class="lede" style="margin-top: var(--s-4);">
-          Terrain Profile opens by default. Switch instruments without losing what you have already
-          measured — each tab holds its own state for the session.
+          Terrain Profile opens by default. Switch instruments without losing what has already been
+          measured — each tab holds its own state for the session. The bench renders the instrument
+          registry, so the set of tabs is not fixed in this page.
         </p>
       </div>
       <Workspace client:load />
@@ -166,12 +241,13 @@ const features = [
     <div class="container">
       <div class="hub__head">
         <div class="section__head" style="margin-bottom: 0;">
-          <p class="eyebrow">Ecosystem · App directory</p>
-          <h2 class="h-1" id="ecosystem-title">The Alethevis suite</h2>
+          <p class="eyebrow">Platform · Product registry</p>
+          <h2 class="h-1" id="ecosystem-title">Products on the Alethevis standard</h2>
           <p class="lede" style="margin-top: var(--s-4); max-width: 60ch;">
-            Alethevis is the parent standard for three browser-based products: Alethevis Core on this
-            site, TerraFact and MethodFlow on their own subdomains. Each is launched from here and
-            keeps its own release cadence.
+            The platform is a registry, not a fixed list. Alethevis Core runs the instruments on this
+            domain; further products run on their own subdomains as members of the same standard.
+            Every entry is one record, and the cards below are generated from it — a new product
+            adds a card, a footer link and a structured-data entry without a template change.
           </p>
         </div>
       </div>
@@ -284,7 +360,7 @@ const features = [
           </div>
 
           <div class="empty" style="align-items: flex-start; text-align: left;">
-            <p class="empty__title">Instruments in this build</p>
+            <p class="empty__title">Instruments in the registry</p>
             <ul class="stack stack--sm" style="width: 100%;">
               {
                 TOOL_ORDER.map((id, index) => (
@@ -297,6 +373,7 @@ const features = [
                 ))
               }
             </ul>
+            <p class="panel__meta">{TOOL_ORDER.length} instrument records · grows by registry entry</p>
           </div>
         </div>
       </div>

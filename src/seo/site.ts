@@ -16,9 +16,9 @@ export const SITE = {
   email: 'contact@alethevis.org',
   tagline: 'Unconcealed ground truth, computed in the browser.',
   description:
-    'The Alethevis hub for three browser-based products: Alethevis Core for land measurement, TerraFact for land suitability and environmental intelligence, and MethodFlow for research-methodology diagrams. Every figure states its method.',
+    'The Alethevis platform: one method standard and a registry of client-side spatial instruments — Alethevis Core land measurement on this domain, TerraFact land suitability and MethodFlow research diagrams on their own subdomains. Every figure states its method.',
   shortDescription:
-    'Client-side land measurement, land-suitability intelligence and research-methodology diagrams — every figure states its method.',
+    'A platform for client-side spatial instruments: a registry of land-measurement tools and subdomain products, under one stated method standard.',
   founded: '2024',
   ogImage: '/og/alethevis-og.png',
   ogImageWidth: 1200,
@@ -26,6 +26,10 @@ export const SITE = {
   ogImageAlt: 'Alethevis — a brass graticule and terrain mark on dark slate',
   keywords: [
     'alethevis',
+    'alethevis platform',
+    'spatial instrument platform',
+    'browser-based land measurement platform',
+    'geospatial tool registry',
     'land surveying tools',
     'terrain profile generator',
     'elevation profile from coordinates',
@@ -55,6 +59,8 @@ export interface ToolDef {
   path: string;
   name: string;
   shortName: string;
+  /** Short label used in the header navigation, footer and compact link lists. */
+  navLabel: string;
   eyebrow: string;
   metaTitle: string;
   metaDescription: string;
@@ -63,6 +69,8 @@ export interface ToolDef {
   keywords: string[];
   /** One-line description used in cards, sitemap and schema. */
   blurb: string;
+  /** Sitemap priority for this route; instruments default to 0.9. */
+  sitemapPriority?: number;
 }
 
 export const TOOLS: Record<ToolId, ToolDef> = {
@@ -71,6 +79,8 @@ export const TOOLS: Record<ToolId, ToolDef> = {
     path: '/terrain-profile',
     name: 'Terrain Profile',
     shortName: 'Profile',
+    navLabel: 'Terrain Profile',
+    sitemapPriority: 0.9,
     eyebrow: 'Instrument 01 · Elevation',
     metaTitle: 'Terrain Profile Generator — Elevation Cross-Sections | Alethevis',
     metaDescription:
@@ -95,6 +105,8 @@ export const TOOLS: Record<ToolId, ToolDef> = {
     path: '/polygon-area',
     name: 'Polygon Area & Coordinate Engine',
     shortName: 'Area',
+    navLabel: 'Polygon Area',
+    sitemapPriority: 0.9,
     eyebrow: 'Instrument 02 · Area',
     metaTitle: 'Polygon Area Calculator — UTM, X/Y & Lat/Long | Alethevis',
     metaDescription:
@@ -121,6 +133,8 @@ export const TOOLS: Record<ToolId, ToolDef> = {
     path: '/land-unit-converter',
     name: 'Land Area Unit Converter',
     shortName: 'Converter',
+    navLabel: 'Unit Converter',
+    sitemapPriority: 0.8,
     eyebrow: 'Instrument 03 · Units',
     metaTitle: 'Land Area Unit Converter — Hectares, Acres, Guntas | Alethevis',
     metaDescription:
@@ -156,8 +170,10 @@ export interface EcosystemApp {
   url: string;
   status: 'LIVE' | 'BETA' | 'CORE';
   statusLabel: string;
-  execution: string;
+  execution: 'Client-Side Execution' | 'Hosted Application';
   description: string;
+  /** One line of technical specifics shown on the hub card. */
+  technical: string;
   tags: string[];
   internal: boolean;
   cta: string;
@@ -176,6 +192,8 @@ export const ECOSYSTEM: EcosystemApp[] = [
     execution: 'Client-Side Execution',
     description:
       'The instrument bench on this site: terrain profiles, polygon area from UTM, local X/Y or WGS 84 coordinates, and land-unit conversion. Deterministic geodesic maths, computed in the browser, exportable as CSV, JSON or a PDF field report.',
+    technical:
+      'WGS 84 geodesic inverse (Karney) · hand-rolled SVG profile chart · CSV / JSON / PDF reports',
     tags: ['Terrain profile', 'Polygon area', 'Unit converter'],
     internal: true,
     cta: 'Open workspace',
@@ -191,6 +209,8 @@ export const ECOSYSTEM: EcosystemApp[] = [
     execution: 'Client-Side Execution',
     description:
       'Land suitability and environmental intelligence engine, part of the LandIQ ecosystem. Clip a parcel against browser-local Cloud-Optimized GeoTIFFs, sample the bands and score the land against a crop profile — the imagery never leaves the machine.',
+    technical:
+      'COGs read in the browser · polygon clipping · no raster upload · suitability scoring',
     tags: ['Land suitability', 'COG / GeoTIFF', 'Spatial clipping'],
     internal: false,
     cta: 'Open TerraFact',
@@ -205,6 +225,7 @@ export const ECOSYSTEM: EcosystemApp[] = [
     execution: 'Client-Side Execution',
     description:
       'Research-methodology diagram architect. Compose the method flow on screen, then export a publication-grade LaTeX (TikZ) figure, an editable Word document, or Mermaid source for an appendix.',
+    technical: 'LaTeX / TikZ · Word DOCX · Mermaid · deterministic layout',
     tags: ['LaTeX / TikZ', 'Word export', 'Mermaid'],
     internal: false,
     cta: 'Open MethodFlow',
@@ -219,20 +240,34 @@ export interface NavItem {
   kind: 'primary' | 'tool' | 'meta';
 }
 
+/**
+ * Primary navigation. Instrument entries are derived from TOOLS so a new
+ * instrument appears in the header by adding its registry record — no second
+ * list to keep in step.
+ */
 export const NAV: NavItem[] = [
   { label: 'Workspace', href: '/#workspace', kind: 'primary' },
-  { label: 'Terrain Profile', href: '/terrain-profile', kind: 'tool' },
-  { label: 'Polygon Area', href: '/polygon-area', kind: 'tool' },
-  { label: 'Unit Converter', href: '/land-unit-converter', kind: 'tool' },
+  { label: 'Platform', href: '/#platform', kind: 'primary' },
+  ...TOOL_ORDER.map((id): NavItem => ({
+    label: TOOLS[id].navLabel,
+    href: TOOLS[id].path,
+    kind: 'tool',
+  })),
   { label: 'About', href: '/about', kind: 'meta' },
 ];
 
-/** Indexable routes, used by the sitemap and by static link Q/A. */
+/**
+ * Indexable routes, used by the sitemap and by static link Q/A. Instrument
+ * routes are derived from the registry, so adding a TOOLS entry adds its
+ * sitemap URL automatically; only non-instrument pages are listed by hand.
+ */
 export const ROUTES: Array<{ path: string; priority: number; changefreq: string }> = [
   { path: '/', priority: 1, changefreq: 'weekly' },
-  { path: '/terrain-profile', priority: 0.9, changefreq: 'monthly' },
-  { path: '/polygon-area', priority: 0.9, changefreq: 'monthly' },
-  { path: '/land-unit-converter', priority: 0.8, changefreq: 'monthly' },
+  ...TOOL_ORDER.map((id) => ({
+    path: TOOLS[id].path,
+    priority: TOOLS[id].sitemapPriority ?? 0.9,
+    changefreq: 'monthly',
+  })),
   { path: '/about', priority: 0.4, changefreq: 'yearly' },
 ];
 

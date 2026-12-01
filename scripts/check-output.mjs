@@ -21,7 +21,7 @@
 
 import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
 import { dirname, join, posix, relative, resolve, sep } from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 import { gzipSync } from 'node:zlib';
 
 /* ------------------------------------------------------------------------- */
@@ -608,6 +608,198 @@ runCheck('jsonld:required-types', () => {
   }
   return {
     detail: `home types: ${[...types].sort().join(', ') || '(none)'}`,
+    failures,
+  };
+});
+
+/* ------------------------------------------------------------------------- */
+/* check: platform registry consistency                                       */
+/* ------------------------------------------------------------------------- */
+
+/**
+ * The instrument (`TOOLS`) and product (`ECOSYSTEM`) registries in
+ * `src/seo/site.ts` are the single source of truth for routes, hub cards, the
+ * sitemap and the JSON-LD graph. Node strips TypeScript types at import time
+ * (Node ≥ 22.18), so this check compares the *same* objects the build consumed
+ * rather than a second hand-maintained list.
+ *
+ * Rules:
+ *  - every TOOLS record is a site-relative route with a built page, and every
+ *    TOOL_ORDER id has a TOOLS record (route, nav, sitemap and grid agreement);
+ *  - every internal ECOSYSTEM entry resolves to a built page, either through
+ *    its declared `path` or through its own URL pathname;
+ *  - every external ECOSYSTEM entry is an absolute https:// URL whose host
+ *    matches the declared `host`.
+ */
+async function loadPlatformRegistry() {
+  const source = join(PROJECT_ROOT, 'src', 'seo', 'site.ts');
+  if (!existsSync(source)) return null;
+  try {
+    return await import(pathToFileURL(source).href);
+  } catch {
+    return null;
+  }
+}
+
+const PLATFORM_REGISTRY = await loadPlatformRegistry();
+
+/** Absolute https URL or site-relative route → { absolute, https, host, path }. */
+function registryHref(value) {  const raw = String(value ?? '').trim();
+  if (!raw) return null;
+  if (/^https?:\/\//i.test(raw) || raw.startsWith('//')) {
+    const parsed = safeUrl(raw.startsWith('//') ? `https:${raw}` : raw);
+    if (!parsed) return null;
+    return {
+      absolute: true,
+      https: parsed.protocol === 'https:',
+      host: parsed.host,
+      path: normaliseRoutePath(parsed.pathname),
+    };
+  }
+  if (raw.startsWith('/')) {
+    return { absolute: false, https: false, host: null, path: normaliseRoutePath(raw) };
+  }
+  return null;
+}
+
+/** `www.` is a canonical alias (301 → apex per vercel.json), so host
+ *  comparison treats `www.example.org` and `example.org` as one host. */
+function normaliseRegistryHost(host) {
+  return String(host ?? '').toLowerCase().replace(/^www\./, '');
+}
+
+runCheck('platform:registry-consistency', () => {
+  if (!PLATFORM_REGISTRY) {
+    return {
+      detail: 'registry not readable',
+      failures: [
+        {
+          file: 'src/seo/site.ts',
+          message: 'The TOOLS / ECOSYSTEM registry could not be imported for the platform check.',
+          fix: 'Keep src/seo/site.ts free of runtime side effects so the audit can import it.',
+        },
+      ],
+    };
+  }
+
+  const failures = [];
+  const tools = PLATFORM_REGISTRY.TOOLS ?? {};
+  const order = Array.isArray(PLATFORM_REGISTRY.TOOL_ORDER) ? PLATFORM_REGISTRY.TOOL_ORDER : [];
+  const ecosystem = Array.isArray(PLATFORM_REGISTRY.ECOSYSTEM) ? PLATFORM_REGISTRY.ECOSYSTEM : [];
+  const builtRoutes = new Set(
+    pages.filter((page) => !page.is404).map((page) => normaliseRoutePath(page.route)),
+  );
+
+  /* instruments: TOOLS route set ↔ TOOL_ORDER ↔ built pages */
+  const toolPaths = new Map();
+  for (const [id, tool] of Object.entries(tools)) {
+    const route = registryHref(tool?.path);
+    if (!route || route.absolute) {
+      failures.push({
+        file: 'src/seo/site.ts',
+        message: `TOOLS.${id}.path must be a site-relative route (got "${tool?.path ?? ''}").`,
+        fix: 'Use an absolute path such as "/terrain-profile".',
+      });
+      continue;
+    }
+    if (toolPaths.has(route.path)) {
+      failures.push({
+        file: 'src/seo/site.ts',
+        message: `TOOLS.${id} reuses route ${route.path} already declared by TOOLS.${toolPaths.get(route.path)}.`,
+        fix: 'Give every instrument its own route.',
+      });
+    } else {
+      toolPaths.set(route.path, id);
+    }
+    if (!builtRoutes.has(route.path)) {
+      failures.push({
+        file: 'src/seo/site.ts',
+        message: `TOOLS.${id} route ${route.path} has no built page in dist/.`,
+        fix: 'Create the route page or remove the registry record, then rebuild.',
+      });
+    }
+  }
+  for (const id of order) {
+    if (!tools[id]) {
+      failures.push({
+        file: 'src/seo/site.ts',
+        message: `TOOL_ORDER lists "${id}" with no TOOLS record.`,
+        fix: 'Add the TOOLS record or drop the id from TOOL_ORDER.',
+      });
+    }
+  }
+  for (const id of Object.keys(tools)) {
+    if (!order.includes(id)) {
+      failures.push({
+        file: 'src/seo/site.ts',
+        message: `TOOLS.${id} is absent from TOOL_ORDER, so it never reaches navigation, sitemap or the hub grid.`,
+        fix: 'Add the id to TOOL_ORDER in registry order.',
+      });
+    }
+  }
+
+  /* products: absolute https URLs + a resolvable page for internal entries */
+  let internal = 0;
+  let external = 0;
+  const appIds = new Set();
+  for (const app of ecosystem) {
+    const label = `ECOSYSTEM.${app?.id ?? '?'}`;
+    if (!app || typeof app !== 'object') {
+      failures.push({ file: 'src/seo/site.ts', message: 'ECOSYSTEM contains a non-object entry.', fix: 'Use an object record.' });
+      continue;
+    }
+    if (appIds.has(app.id)) {
+      failures.push({
+        file: 'src/seo/site.ts',
+        message: `ECOSYSTEM.${app.id} is declared more than once.`,
+        fix: 'Keep one record per application id.',
+      });
+    }
+    appIds.add(app.id);
+
+    const url = registryHref(app.url);
+    if (!url || !url.absolute || !url.https) {
+      failures.push({
+        file: 'src/seo/site.ts',
+        message: `${label}.url must be an absolute https:// URL (got "${app.url ?? ''}").`,
+        fix: 'Use e.g. "https://terrafact.alethevis.org".',
+      });
+      continue;
+    }
+    if (app.host && normaliseRegistryHost(url.host) !== normaliseRegistryHost(app.host)) {
+      failures.push({
+        file: 'src/seo/site.ts',
+        message: `${label}.url host "${url.host}" does not match its declared host "${app.host}".`,
+        fix: 'Keep the host field and the URL in agreement.',
+      });
+    }
+
+    if (app.internal) {
+      internal += 1;
+      const declaredPath = app.path ? registryHref(app.path) : null;
+      if (app.path && (!declaredPath || declaredPath.absolute)) {
+        failures.push({
+          file: 'src/seo/site.ts',
+          message: `${label}.path must be a site-relative route (got "${app.path}").`,
+          fix: 'Use an absolute path such as "/terrain-profile".',
+        });
+      } else {
+        const route = declaredPath ?? url;
+        if (!builtRoutes.has(route.path)) {
+          failures.push({
+            file: 'src/seo/site.ts',
+            message: `Internal product ${label} has no built page at ${route.path} (declared page or path required).`,
+            fix: 'Build the page or declare an existing route in `path`.',
+          });
+        }
+      }
+    } else {
+      external += 1;
+    }
+  }
+
+  return {
+    detail: `${toolPaths.size} instrument route(s), ${ecosystem.length} product record(s) (${external} external, ${internal} internal) against ${builtRoutes.size} built route(s)`,
     failures,
   };
 });

@@ -1,10 +1,14 @@
 /**
  * ALETHEVIS — ecosystem hub directory with accessible filtering.
  *
- * The three cards are owned by this component and are server-rendered by Astro
- * (an island's initial HTML is SSR'd), then hydrated so the filter chips work.
- * No `window` at module scope; the filtering state starts at "all" so the
- * server output and the first client render agree.
+ * The cards are generated from the ECOSYSTEM registry in `src/seo/site.ts`; this
+ * component owns presentation only (a glyph mapped by registry id). Adding a
+ * product is one registry record, not a second hand-maintained card list.
+ *
+ * The cards are server-rendered by Astro (an island's initial HTML is SSR'd),
+ * then hydrated so the filter chips work. No `window` at module scope; the
+ * filtering state starts at "all" so the server output and the first client
+ * render agree.
  *
  * Page usage: `<HubFilter client:visible />` (or `client:load`).
  */
@@ -13,83 +17,42 @@ import type { ReactNode } from 'react';
 import '../styles/tools.css';
 import { fmtNumber } from '../../math';
 import { Badge } from '../components/ui';
-import { IconFlow, IconLayers, IconTerrain } from '../tools/icons';
+import { IconFlow, IconGrid, IconLayers, IconTerrain } from '../tools/icons';
 import { cx } from '../tools/utils';
+import { ECOSYSTEM, type EcosystemApp } from '../../seo/site';
 
 export type HubFilterId = 'all' | 'live' | 'beta' | 'client';
 export type HubAppStatus = 'live' | 'beta';
 
-export interface HubApp {
-  id: string;
-  name: string;
-  host: string;
-  description: string;
-  /** One line of technical specifics. */
-  technical: string;
-  statuses: ReadonlyArray<HubAppStatus>;
-  clientSide: boolean;
-  core?: boolean;
-  cta: string;
-  href: string;
-  external: boolean;
-  tags: ReadonlyArray<string>;
-  icon: ReactNode;
-}
+/** Icons are the only per-product presentation owned here; a product added to
+ *  ECOSYSTEM renders with the generic grid mark until a glyph is mapped. */
+const ICONS: Readonly<Record<string, ReactNode>> = {
+  core: <IconTerrain size={19} />,
+  landiq: <IconLayers size={19} />,
+  methodflow: <IconFlow size={19} />,
+};
+
+const DEFAULT_ICON = <IconGrid size={19} />;
 
 export interface HubFilterProps {
   className?: string;
 }
 
-const APPS: ReadonlyArray<HubApp> = [
-  {
-    id: 'core',
-    name: 'Alethevis Core',
-    host: 'alethevis.org',
-    description:
-      'Terrain profiles, polygon area and closure, and land-unit conversion in one client-side workspace.',
-    technical:
-      'WGS 84 geodesic inverse (Karney) · hand-rolled SVG profile chart · CSV / JSON / PDF reports',
-    statuses: ['live'],
-    clientSide: true,
-    core: true,
-    cta: 'Open workspace',
-    href: '/terrain-profile',
-    external: false,
-    tags: ['Terrain profile', 'Polygon area', 'Land converter'],
-    icon: <IconTerrain size={19} />,
-  },
-  {
-    id: 'landiq',
-    name: 'TerraFact',
-    host: 'terrafact.alethevis.org',
-    description:
-      'Land suitability and environmental intelligence, part of the LandIQ ecosystem: clip a parcel against browser-local Cloud-Optimized GeoTIFFs, sample the bands and score the land against a crop profile.',
-    technical:
-      'COGs read in the browser · polygon clipping · no raster upload · suitability scoring',
-    statuses: ['beta'],
-    clientSide: true,
-    cta: 'Open TerraFact',
-    href: 'https://terrafact.alethevis.org',
-    external: true,
-    tags: ['Crop suitability', 'Browser-local COGs', 'Parcel clipping'],
-    icon: <IconLayers size={19} />,
-  },
-  {
-    id: 'methodflow',
-    name: 'MethodFlow',
-    host: 'methodflow.alethevis.org',
-    description:
-      'Research-methodology diagram architect for study protocols: compose the flow, export publication-ready diagrams.',
-    technical: 'LaTeX / TikZ · Word DOCX · Mermaid · deterministic layout',
-    statuses: ['live'],
-    clientSide: true,
-    cta: 'Open MethodFlow',
-    href: 'https://methodflow.alethevis.org',
-    external: true,
-    tags: ['Methodology flows', 'LaTeX/TikZ', 'Word export'],
-    icon: <IconFlow size={19} />,
-  },
-];
+interface HubCard {
+  id: string;
+  name: string;
+  host: string;
+  description: string;
+  technical: string;
+  statuses: HubAppStatus[];
+  clientSide: boolean;
+  core: boolean;
+  cta: string;
+  href: string;
+  external: boolean;
+  tags: string[];
+  icon: ReactNode;
+}
 
 const FILTERS: ReadonlyArray<{ id: HubFilterId; label: string; description: string }> = [
   { id: 'all', label: 'All', description: 'every application' },
@@ -98,16 +61,39 @@ const FILTERS: ReadonlyArray<{ id: HubFilterId; label: string; description: stri
   { id: 'client', label: 'Client-side', description: 'client-side execution' },
 ];
 
-function matches(app: HubApp, filter: HubFilterId): boolean {
-  if (filter === 'all') return true;
-  if (filter === 'client') return app.clientSide;
-  return app.statuses.includes(filter);
-}
-
 const statusLabel: Record<HubAppStatus, string> = {
   live: 'LIVE',
   beta: 'BETA',
 };
+
+/** One ECOSYSTEM record → one card. Status comes from `statusLabel`; execution
+ *  comes from the registry's typed execution field. */
+function toCard(app: EcosystemApp): HubCard {
+  const statuses: HubAppStatus[] = app.statusLabel === 'BETA' ? ['beta'] : ['live'];
+  return {
+    id: app.id,
+    name: app.name,
+    host: app.host,
+    description: app.description,
+    technical: app.technical,
+    statuses,
+    clientSide: app.execution === 'Client-Side Execution',
+    core: app.internal,
+    cta: app.cta,
+    href: app.internal ? (app.path ?? '/') : app.url,
+    external: !app.internal,
+    tags: [...app.tags],
+    icon: ICONS[app.id] ?? DEFAULT_ICON,
+  };
+}
+
+const APPS: ReadonlyArray<HubCard> = ECOSYSTEM.map(toCard);
+
+function matches(app: HubCard, filter: HubFilterId): boolean {
+  if (filter === 'all') return true;
+  if (filter === 'client') return app.clientSide;
+  return app.statuses.includes(filter);
+}
 
 export default function HubFilter({ className }: HubFilterProps) {
   const [filter, setFilter] = useState<HubFilterId>('all');

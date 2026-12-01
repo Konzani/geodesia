@@ -1,23 +1,45 @@
 import type { AboutContent } from './types';
+import { PLATFORM_COPY } from './platform';
+import { ECOSYSTEM, TOOL_ORDER } from '../site';
 
 export const aboutContent: AboutContent = {
-  eyebrow: 'About · Name, method and standards',
-  h1: 'Name, method & standards',
-  lede: 'Alethevis is the parent standard behind three browser-based products — Alethevis Core, TerraFact and MethodFlow. This page is the standing statement of the name, the method and the limits: every figure shown in the browser can be reproduced from the method stated beside it.',
+  eyebrow: 'About · Name, platform standard and limits',
+  h1: 'Name, platform standard & limits',
+  lede: 'Alethevis is a platform: one method standard behind a registry of browser-based instruments and products. Alethevis Core runs the instruments on this domain; TerraFact and MethodFlow run on their own subdomains as members of the same standard. This page is the standing statement of the name, the architecture, the method and the limits: every figure shown in the browser can be reproduced from the method stated beside it.',
 
   sections: [
     {
       heading: 'The name',
       paragraphs: [
         'Alethevis joins the Ancient Greek alētheia (ἀλήθεια), unconcealment — the act of bringing ground truth out of obscurity into verifiable view — with the Latin vis, force, power or clarity of sight. The compound states the thesis the suite is built on: the power of unconcealed ground truth.',
-        'The suite outgrew the narrow dictionary meaning of geodesy as it expanded from surveying and coordinate utilities into environmental and agricultural intelligence and structured research logic. A parent standard that scales across physical terrain and intellectual workflows needed a name that could hold all three, on an uncontested .org namespace rather than inside a crowded or ambiguous one. Alethevis is that standard.',
-        'The name belongs to the parent standard, not to any single instrument. The three products carry their own names and their own domains: Alethevis Core at alethevis.org for land measurement; TerraFact at terrafact.alethevis.org for land suitability and environmental intelligence; MethodFlow at methodflow.alethevis.org for research-methodology diagrams.',
+        'The suite outgrew the narrow dictionary meaning of geodesy as it expanded from surveying and coordinate utilities into environmental and agricultural intelligence and structured research logic. A parent standard that scales across physical terrain and intellectual workflows needed a name that could hold all of them, on an uncontested .org namespace rather than inside a crowded or ambiguous one. Alethevis is that standard.',
+        'The name belongs to the platform, not to any single instrument. The products carry their own names and their own domains: Alethevis Core at alethevis.org for land measurement; TerraFact at terrafact.alethevis.org for land suitability and environmental intelligence; MethodFlow at methodflow.alethevis.org for research-methodology diagrams. The registry, not this sentence, is the list.',
+      ],
+    },
+    {
+      heading: 'Platform architecture',
+      paragraphs: [
+        `Alethevis is a platform with two registries. The instrument registry holds one record per tool on this domain — ${TOOL_ORDER.length} today — each with a route, a name and its own meta title and description. The product registry holds one record per application, including the ${ECOSYSTEM.length} products currently listed on the hub: host, absolute URL, status, execution model and description. Both registries live in a single source file, and the home page, header navigation, footer, hub cards, sitemap and structured data are generated from them.`,
+        'The architecture rests on four design guarantees. They are the method standard referenced throughout this page, and they are the condition of entry rather than a description of the current set: an instrument or product that cannot meet them does not ship under the Alethevis name.',
+      ],
+      bullets: PLATFORM_COPY.standard,
+    },
+    {
+      heading: 'How an instrument or product is published',
+      paragraphs: [
+        'Publication is a registry change, not a page rebuild. The two extension paths differ only in where the record lives and what it points at, and neither edits the page templates that consume it.',
+      ],
+      bullets: [
+        'New instrument on this domain: add one TOOLS record (path, name, nav label, meta title, meta description, h1, lede, keywords, blurb) and its route page; TOOL_ORDER places it in the navigation, instrument grid, footer, sitemap and instrument ItemList.',
+        'New product on its own subdomain: add one ECOSYSTEM record (host, absolute URL, status, execution model, card description, technical line, tags); the hub card, footer link, product ItemList and Organization hasPart entry are generated from it.',
+        'Both paths are enforced at build time: scripts/check-output.mjs fails if a registry route has no built page, if an internal product entry has no page or path, or if an external entry is not an absolute https:// URL on its declared host.',
+        'Metadata is never hand-written per route: title, description, canonical URL and JSON-LD are read from the same record that renders the page, which is what keeps the standard from decaying as the registry grows.',
       ],
     },
     {
       heading: 'What Alethevis is, and what it is not',
       paragraphs: [
-        'Alethevis is the parent standard behind three browser-based products; its Core instruments are the three on this site. They are a terrain profile analyser, a polygon area and coordinate engine that works from UTM, local Cartesian or WGS 84 geographic coordinates, and a land-area unit converter. They are written for people who handle land figures professionally or academically — surveyors checking a coordinate schedule, engineers reading a route, valuers converting a title area, students working through a method — and they are deliberately small: one maths core, one export pipeline, three instruments.',
+        'Alethevis is the platform behind a registry of browser-based products; its Core instruments are the ones on this site. They are a terrain profile analyser, a polygon area and coordinate engine that works from UTM, local Cartesian or WGS 84 geographic coordinates, and a land-area unit converter. They are written for people who handle land figures professionally or academically — surveyors checking a coordinate schedule, engineers reading a route, valuers converting a title area, students working through a method — and they are deliberately small: one maths core, one export pipeline, three instruments on the core domain.',
         'The instruments are built for planning, verification and coursework. They are not an adjudicated boundary survey and cannot establish the position of a boundary mark, ownership, or a cadastral boundary. They do not observe anything: they compute from coordinates supplied to them, and they do not transform between datums, apply a geoid model, or adjust a survey network. Where a licensed surveyor’s signed survey is required, this site is not a substitute for it.',
         'The Core instruments are map-first, because the question usually starts on the ground. The map is the largest part of the workspace and opens on satellite imagery: Satellite is the default, Terrain and Streets are a click away in the compact switcher inside the map, and Labels can overlay place and boundary names on the imagery. At zoom 17–19 that imagery is sharp enough to see plot boundaries, field edges, tracks and buildings, which is what makes drawing a line or clicking a boundary onto it useful rather than decorative. From there each tool follows a three-step flow: say what you have, put it on the map, then read the result and export it.',
       ],
@@ -64,15 +86,13 @@ export const aboutContent: AboutContent = {
       ],
     },
     {
-      heading: 'The three products',
+      heading: 'The product registry',
       paragraphs: [
-        'Alethevis is the parent standard for three products that share one stance on computation: the method is stated beside the figure, and the calculation runs where the data already is.',
+        'Products are records in one registry, not a hardcoded row of links. The registry currently lists the applications below, each with a host, a status and a description, and the hub is generated from those records. All of them share one stance on computation: the method is stated beside the figure, and the calculation runs where the data already is.',
       ],
-      bullets: [
-        'Alethevis Core (alethevis.org) — the instrument bench on this site: terrain profiles, polygon area from UTM, local X/Y or WGS 84 coordinates, and land-area unit conversion. Client-side.',
-        'TerraFact (terrafact.alethevis.org, beta) — land suitability and environmental intelligence, part of the LandIQ ecosystem: a parcel is clipped against browser-local Cloud-Optimized GeoTIFFs, the bands are sampled and the land is scored against a crop profile, with no raster upload.',
-        'MethodFlow (methodflow.alethevis.org) — research-methodology diagram architect: compose a method flow on screen and export a publication-grade LaTeX (TikZ) figure, an editable Word document, or Mermaid source for an appendix.',
-      ],
+      bullets: ECOSYSTEM.map(
+        (app) => `${app.name} (${app.host}, ${app.statusLabel.toLowerCase()}) — ${app.description}`,
+      ),
     },
     {
       heading: 'Contact and corrections',
