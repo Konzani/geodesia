@@ -1,4 +1,4 @@
-﻿/* ==========================================================================
+/* ==========================================================================
    ALETHEVIS — COMPONENT LAYER
    Every class here is a brand primitive. Sections:
      01 layout · 02 header · 03 hero · 04 buttons · 05 forms · 06 hub cards
@@ -293,6 +293,10 @@
   font-size: var(--text-4xl);
   line-height: 0.99;
   letter-spacing: -0.035em;
+  /* Balance the two or three lines of the headline instead of leaving a long
+     word stranded on its own line at wide viewports. */
+  text-wrap: balance;
+  max-width: 22ch;
 }
 
 .hero__title em {
