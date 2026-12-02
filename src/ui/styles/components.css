@@ -293,10 +293,10 @@
   font-size: var(--text-4xl);
   line-height: 0.99;
   letter-spacing: -0.035em;
-  /* Balance the two or three lines of the headline instead of leaving a long
-     word stranded on its own line at wide viewports. */
-  text-wrap: balance;
-  max-width: 22ch;
+  /* The headline carries one deliberate line break; let each half wrap on its
+     own on narrow screens instead of balancing across the forced break. */
+  text-wrap: pretty;
+  max-width: 24ch;
 }
 
 .hero__title em {
