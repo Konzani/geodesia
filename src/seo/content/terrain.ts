@@ -5,7 +5,7 @@ export const terrainContent: ToolPageContent = {
   eyebrow: 'Instrument 01 · Elevation',
   h1: 'Elevation cross-sections drawn on the map or loaded from a survey sheet',
   lede:
-    'The map is the main working area and opens on satellite imagery, so field boundaries, tracks and plots are visible before you draw. Trace the line you mean to build — or load the levels you already reduced — and Alethevis Core samples the ground along it and returns a cross-section with climb, descent, gradient and slope class, every figure traceable to a station.',
+    'The map is the main working area and opens on satellite imagery, so field boundaries, tracks and plots are visible before you draw. Trace the line you mean to build — or load the levels you already reduced — and The instrument samples the ground along it and returns a cross-section with climb, descent, gradient and slope class, every figure traceable to a station.',
 
   intro: [
     'The map is the largest part of the workspace and opens on satellite imagery. Satellite is the default; Terrain and Streets sit a click away in the switcher inside the map, and the Labels control adds place and boundary names over the imagery. At zoom 17–19 the imagery is sharp enough to see plot boundaries, field edges, buildings and tracks, which is what makes drawing a line on it useful rather than decorative. Map tiles are cached — at the Alethevis edge where a layer is served through it, and again in your browser by a service worker — so a second visit to the same area loads quickly.',

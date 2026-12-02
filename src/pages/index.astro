@@ -4,7 +4,6 @@ import TerrainGlyph from '../ui/components/TerrainGlyph.astro';
 import Workspace from '../ui/tools/Workspace.tsx';
 import HubFilter from '../ui/hub/HubFilter.tsx';
 import { ECOSYSTEM, ENGINE, SITE, TOOLS, TOOL_ORDER } from '../seo/site';
-import { PLATFORM_COPY } from '../seo/content/platform';
 import {
   faqSchema,
   methodArticleSchema,
@@ -17,71 +16,55 @@ import {
   websiteSchema,
 } from '../seo/schema';
 
-const title = 'Alethevis — Spatial Instrument Platform & Tool Registry';
+const title = 'Land Surveying & Spatial Calculators | Alethevis';
 const description =
-  'A platform for client-side spatial instruments: Alethevis Core land measurement, TerraFact land suitability, MethodFlow research diagrams — one method standard.';
+  'Measure land in the browser: polygon area from UTM, X/Y or lat-long coordinates, elevation profiles and land-unit conversion. Every report states its method.';
 
 const faqs = [
   {
-    q: 'What is Alethevis?',
-    a: 'Alethevis is a platform for browser-based spatial instruments: one method standard, a registry of instruments and products, and client-side execution throughout. Alethevis Core runs the land-measurement instruments on this domain; TerraFact and MethodFlow are separate products on their own subdomains. The registry, not a fixed page list, defines what the platform offers, so the home page describes the platform and its current entries rather than a closed set of three tools.',
+    q: 'What can I measure on this site?',
+    a: 'Three things, all in the browser: the area and perimeter of a parcel from coordinates or a drawn boundary, the elevation profile along a line on a map or from a survey sheet, and land area converted between metric and customary units. Each instrument is a separate page and keeps its own state for the session.',
   },
   {
-    q: 'How are new tools and products added?',
-    a: 'An instrument is one record in the instrument registry plus a route; a product is one record in the product registry with its host, absolute URL, status, execution model and description. The hub cards, footer links, navigation, sitemap entries and JSON-LD are generated from those records. The build audit fails if an instrument route has no built page, an internal product has neither a page nor a path, or an external product is not an absolute https:// URL on its declared host.',
+    q: 'How do I get a parcel area from coordinates?',
+    a: 'Open the polygon instrument, choose the reference system that matches your numbers — UTM easting and northing with a zone and hemisphere, local X/Y in metres, or WGS 84 latitude and longitude in decimal or degrees-minutes-seconds — and paste or type the corners in ring order. The ring closes automatically from the last corner back to the first, so the first corner is not repeated. The result includes closure, per-leg bearings and diagnostics for duplicate or self-intersecting corners.',
   },
   {
-    q: 'Do the subdomains share the same standards?',
-    a: 'Yes. TerraFact and MethodFlow deploy independently and keep their own release cadence, but they join the same platform standard: computation in the browser tab where the work happens, the method named beside the figure, exports that carry parameters, method and timestamp, and metadata generated from the shared registry. The hub links them as members of the platform rather than restating them, and Organization structured data lists them as parts.',
+    q: 'Which area should I quote: grid, geodesic or ground?',
+    a: 'All three are printed because they answer different questions. The grid area is the shoelace result on the projected coordinates — the figure that matches a plan, a CAD parcel or a UTM schedule. The geodesic area is the area on the WGS 84 ellipsoid and is the right figure for a statement about the land itself. The ground area divides the grid area by the combined scale factor squared, removing projection and elevation; it is the figure a surveyor quotes after those corrections. The spread between them is diagnostic: if it is larger than expected, the projection or the elevation assumption is wrong.',
   },
   {
-    q: 'What does Alethevis mean?',
-    a: 'Alethevis joins the Ancient Greek alētheia (ἀλήθεια), unconcealment — bringing ground truth out of obscurity into verifiable view — with the Latin vis, force, power or clarity of sight. The name states the thesis of the platform: the power of unconcealed ground truth.',
+    q: 'Can I paste coordinates from a total station or Google Earth?',
+    a: 'Yes. UTM easting and northing pairs, one per line, work directly, as do CSV, tab-separated and spreadsheet pastes. Keep the parcel inside a single zone: crossing a zone boundary puts the ring on two projections and the grid area stops being meaningful. Switch the reference system if the numbers are local X/Y or latitude and longitude instead.',
   },
   {
-    q: 'Is Alethevis free, and is an account needed?',
-    a: 'Every instrument is free to use and none requires an account, sign-in or email gate. The tools run entirely in the browser tab, so there is no usage limit to meter and nothing to subscribe to.',
+    q: 'How does the terrain profile work?',
+    a: 'Draw a line on the map, pick two points, type coordinates or upload a survey sheet. The instrument samples stations along the geodesic between them, looks up the elevation at each station, and reports distance, climb, descent, net change, minimum and maximum elevation, mean elevation, average and maximum gradient, a slope classification, and a station table where every headline figure can be traced back to its samples. Elevations come from a DEM sampled in the browser, with two public elevation services as fallback, and uploaded survey data always takes precedence.',
   },
   {
-    q: 'Where does survey data go?',
-    a: 'Nowhere. Coordinates pasted into an instrument, files dropped into it and results computed there stay in the browser tab — there is no upload step and no analytics or tracking script on the site. Two lookups do leave the device by design: basemap tiles from the map providers, and elevation samples from the Alethevis edge elevation service, which falls back to Open-Meteo. Everything else, including all arithmetic, is local.',
+    q: 'What can I import, and what can I export?',
+    a: 'Import coordinates or survey sheets as CSV, TXT, TSV, XLSX or XLS, or paste them directly. Export a CSV of the raw and computed values, a JSON verification document under the alethevis.report/v1 schema, or a PDF field report typeset in the browser. All three carry the parameters, the method and an ISO-8601 timestamp so a reviewer can reproduce the figure.',
   },
   {
-    q: 'Which datum, ellipsoid and projection are used?',
-    a: 'Geodesic calculations use WGS 84 with the defining constants a = 6 378 137 m and 1/f = 298.257223563. UTM coordinates are handled on WGS 84 transverse Mercator for any zone 1–60 in either hemisphere (false easting 500 000 m, false northing 10 000 000 m south, k0 = 0.9996), and local X/Y input is treated as a planar grid in metres with no implied projection.',
+    q: 'Is it free, and is an account needed?',
+    a: 'Every instrument is free and none requires an account, sign-in or email gate. The instruments run in the browser tab, so there is no usage limit to meter and nothing to subscribe to.',
   },
   {
-    q: 'Which area should be quoted — grid, geodesic or ground?',
-    a: 'They answer different questions, so all three are printed. The grid area is the shoelace result on the projected coordinates — the figure that matches a plan, a CAD parcel or a UTM schedule. The geodesic area is the area on the ellipsoid and is the right figure for any statement about the land itself. The ground area divides the grid area by the combined scale factor squared (CSF = k · a/(a + h)), which is the figure a surveyor quotes after projection and elevation are removed. The difference between them is diagnostic: if it is larger than you expect, the projection or elevation assumption is wrong.',
+    q: 'Where does my data go?',
+    a: 'Coordinates, uploaded files and results stay in the browser tab: there is no upload endpoint and no tracking script. Two lookups leave the device by design — map tiles from the basemap providers, and elevation samples from the DEM and elevation service. Everything else, including all arithmetic, is local. Once a page has loaded, computation continues to work offline; only new map areas and new elevation samples need a connection.',
   },
   {
-    q: 'Can UTM coordinates be pasted from a total station or Google Earth?',
-    a: 'Yes — switch the reference system to UTM, set the zone and hemisphere, and paste easting, northing pairs one per line (CSV, tabs, or a spreadsheet paste all work). The tool measures the grid area and perimeter from those numbers directly, converts them to WGS 84 to add the geodesic and ground surfaces, and plots the ring on a coordinate sheet so a transposed pair or a missing corner is visible. Keep the whole parcel inside one zone: crossing a zone boundary puts the ring on two projections and the grid area stops being meaningful.',
-  },
-  {
-    q: 'What does the terrain profile actually compute?',
-    a: 'It accumulates geodesic distance between sampled stations along your line, differences the sampled elevations to get climb and descent, then derives gradient and a slope classification from each station-to-station segment. You get total distance, gain, descent, net change, minimum and maximum elevation, mean elevation, average and maximum gradient, and a station table that every headline figure can be traced back to. Elevations come from the Alethevis edge elevation service, with Open-Meteo as the fallback, so a survey sheet you upload is always the more authoritative source.',
-  },
-  {
-    q: 'What can be exported, and is it usable in a report?',
-    a: 'Three artefacts per computation: a CSV of the raw and computed stations, a JSON verification document under the alethevis.report/v1 schema carrying the method statement and timestamp, and a PDF field report typeset client-side with pdf-lib. All three carry the tool name, parameters and an ISO-8601 timestamp so a reviewer can reproduce the result.',
-  },
-  {
-    q: 'Is an Alethevis area a legally usable boundary survey?',
-    a: 'No, and it does not claim to be. It is a planning, verification and coursework instrument — usable for checking a computed figure, reconciling a deed area, or sanity-checking a consultant’s schedule — but only a licensed surveyor’s adjudicated survey can define a boundary.',
-  },
-  {
-    q: 'Do the instruments work offline?',
-    a: 'Once a page has loaded, all computation works without a network connection. The basemap is cached — tiles you have already viewed come from the Cloudflare edge and the browser’s service-worker cache, so a repeat visit usually redraws the same area offline — but panning to new ground, and every elevation sample, still needs a connection. If the map cannot load at all, the tools stay usable through manual coordinate entry and CSV/XLSX upload.',
+    q: 'Is this a legally usable boundary survey?',
+    a: 'No, and it does not claim to be. It is a planning, verification and coursework instrument — useful for checking a computed figure, reconciling a deed area or sanity-checking a consultant’s schedule — but only a licensed surveyor’s adjudicated survey can define a boundary.',
   },
 ];
 
 const homeFaq = faqs;
 
 /**
- * The home graph is built from the two registries: one product node per
- * ECOSYSTEM record, one instrument node per TOOL_ORDER entry, plus the
- * platform-level CollectionPage that describes the hub as a directory.
+ * Structured data still describes the platform and its products: the visible copy
+ * stays focused on what the instruments do, while the graph gives crawlers the
+ * organisation, site, product and instrument relationships.
  */
 const schemas = [
   organizationSchema(),
@@ -101,30 +84,64 @@ const schemas = [
   }),
 ];
 
+const inputs = [
+  {
+    title: 'Draw on a map',
+    text: 'Trace a boundary or a line over satellite imagery, terrain or street maps. Zoom in to see field boundaries and plots before placing a corner.',
+  },
+  {
+    title: 'Paste coordinates',
+    text: 'UTM easting and northing with a zone and hemisphere, local X/Y in metres, or WGS 84 latitude and longitude in decimal or DMS — one corner or station per line.',
+  },
+  {
+    title: 'Import a table',
+    text: 'Drop a CSV, TXT, TSV or XLSX file, or paste a whole column from a spreadsheet. Header names are detected and coordinates, chainages and elevations are matched to the right field.',
+  },
+];
+
+const outputs = [
+  {
+    title: 'Parcel area and perimeter',
+    text: 'Grid, ellipsoid and ground surfaces with closure, per-leg distances, bearings and duplicate or self-intersection checks.',
+    href: '/polygon-area',
+    link: 'Open the polygon instrument',
+  },
+  {
+    title: 'Elevation profile',
+    text: 'Distance, climb, descent, net change, elevation range, average and maximum gradient, slope class and a station table, with a cross-section chart.',
+    href: '/terrain-profile',
+    link: 'Open the terrain profile',
+  },
+  {
+    title: 'Land area in any unit',
+    text: 'm², hectares, ares, km², ft², yd², acres, square miles, roods, guntas and decimals, all at once and with exact factors.',
+    href: '/land-unit-converter',
+    link: 'Open the unit converter',
+  },
+  {
+    title: 'A report, not a screenshot',
+    text: 'CSV of raw and computed values, JSON verification document under the alethevis.report/v1 schema, and a PDF field report carrying parameters, method and timestamp.',
+    href: '/about',
+    link: 'How the reports are built',
+  },
+];
+
 const features = [
   {
-    title: 'Named formulas, printed with the result',
-    text: 'Each instrument states the method that produced each figure — Gaussian shoelace, Karney geodesic series, inverse geodesic distance — instead of hiding it behind a black box.',
+    title: 'The formula is printed with the figure',
+    text: 'Each result names the method that produced it — Gaussian shoelace, Karney geodesic area, inverse geodesic distance, combined scale factor — instead of hiding it behind a black box.',
   },
   {
-    title: 'Client-side execution',
-    text: 'No upload endpoint exists. Coordinates and dropped files are read with the File API and evaluated in the tab.',
+    title: 'Computed in the tab',
+    text: 'There is no upload endpoint. Coordinates, drawn boundaries and dropped files are read with the File API and evaluated in the browser.',
   },
   {
-    title: 'Reproducible exports',
-    text: 'CSV, JSON (alethevis.report/v1) and a PDF field report carrying parameters, method and an ISO-8601 timestamp.',
-  },
-  {
-    title: 'Static, pre-rendered pages',
-    text: 'Every method statement and feature breakdown is real HTML in the first response — no hydration wait before the text you came for.',
+    title: 'Reports that can be re-derived',
+    text: 'CSV, JSON (alethevis.report/v1) and a PDF field report carry the parameters, the method block and an ISO-8601 timestamp, so a reviewer can re-check every figure.',
   },
   {
     title: 'Keyboard and screen-reader ready',
-    text: 'Real labels on every input, focus rings that survive the dark theme, chart sampling by arrow key, and a manual coordinate path for every map action.',
-  },
-  {
-    title: 'One standard, a growing registry',
-    text: `The ${TOOL_ORDER.length} instruments and ${ECOSYSTEM.length} products on the platform are registry records. A new entry is one record; cards, footer links, sitemap entries and structured data follow from it.`,
+    text: 'Labels on every input, focus rings that survive the dark theme, keyboard navigation through the instrument tabs, and a typed-coordinate path for every map action.',
   },
 ];
 ---
@@ -133,32 +150,28 @@ const features = [
   <section class="section section--flush hero container">
     <div class="hero__grid">
       <div class="hero__copy">
-        <p class="eyebrow">Alethevis · Spatial instrument platform</p>
+        <p class="eyebrow">Land surveying · spatial calculators</p>
         <h1 class="hero__title">
-          The platform for <em>unconcealed ground truth</em>.
+          Measure land, <em>in the browser</em>.
         </h1>
         <p class="hero__lede">
-          Alethevis is a platform, not a fixed set of tools. A registry of client-side spatial
-          instruments runs on this domain — terrain profiles, parcel area from UTM or WGS 84, land
-          unit conversion — while TerraFact and MethodFlow operate as products on their own
-          subdomains. Every entry, on this domain or a subdomain, meets one standard: computation
-          in the browser tab, the method stated beside the figure, and an export that can be
-          re-derived. New instruments and products join the registry rather than redefining the
-          site.
+          Draw on a satellite map or paste coordinates and get parcel area, elevation
+          cross-sections and land-unit conversions — with the method printed beside every figure
+          and CSV, JSON or PDF reports you can file.
         </p>
         <div class="hero__actions">
           <a class="btn btn--primary" href="#workspace">
-            Open the workspace
+            Open the instruments
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
               <path d="M5 12h13M13 6l6 6-6 6"></path>
             </svg>
           </a>
-          <a class="btn" href="#platform">Read the platform standard</a>
+          <a class="btn" href="/about">Method and limits</a>
         </div>
         <p class="hero__note">
-          {ECOSYSTEM.map((app) => <span>{app.name}</span>)}
-          <span>Client-side</span>
-          <span>{TOOL_ORDER.length} instruments</span>
+          <span>No account</span>
+          <span>No upload</span>
+          <span>CSV · JSON · PDF</span>
         </p>
       </div>
 
@@ -172,68 +185,94 @@ const features = [
     </div>
   </section>
 
-  <section class="section" id="platform" aria-labelledby="platform-title">
+  <section class="section workspace" id="workspace" aria-labelledby="workspace-title">
+    <div class="container">
+      <div class="section__head">
+        <p class="eyebrow">Workspace</p>
+        <h2 class="h-1" id="workspace-title">Start measuring</h2>
+        <p class="lede" style="margin-top: var(--s-4);">
+          Terrain Profile opens by default. Switch instruments without losing what has already been
+          measured — each one keeps its own state for the session.
+        </p>
+      </div>
+      <Workspace client:load />
+    </div>
+  </section>
+
+  <section class="section" id="io" aria-labelledby="io-title">
     <div class="container">
       <div class="section__head section__head--wide">
-        <p class="eyebrow">{PLATFORM_COPY.eyebrow}</p>
-        <h2 class="h-1" id="platform-title">{PLATFORM_COPY.heading}</h2>
-        <p class="lede" style="margin-top: var(--s-4);">{PLATFORM_COPY.lede}</p>
+        <p class="eyebrow">Input and output</p>
+        <h2 class="h-1" id="io-title">What goes in, what comes out</h2>
+        <p class="lede" style="margin-top: var(--s-4);">
+          Every instrument takes the same kinds of raw material — a map drawing, a coordinate list,
+          a survey table — and returns a stated figure plus an export.
+        </p>
       </div>
 
-      <div class="feature-grid" style="margin-top: var(--s-8);">
-        {
-          PLATFORM_COPY.guarantees.map((guarantee, index) => (
-            <article class="feature">
-              <p class="feature__index">{String(index + 1).padStart(2, '0')}</p>
-              <h3 class="feature__title">{guarantee.title}</h3>
-              <p class="feature__text">{guarantee.text}</p>
-            </article>
-          ))
-        }
-      </div>
-
-      <div class="split-2" style="margin-top: var(--s-10);">
-        <div class="panel">
-          <div class="panel__head">
-            <h3 class="panel__title">{PLATFORM_COPY.registry.heading}</h3>
-          </div>
-          <div class="panel__body stack stack--sm">
-            {PLATFORM_COPY.registry.paragraphs.map((paragraph) => <p class="body-sm">{paragraph}</p>)}
-            <p class="panel__meta">{PLATFORM_COPY.registry.note}</p>
-          </div>
+      <div class="split-2" style="margin-top: var(--s-8);">
+        <div class="stack stack--lg">
+          <h3 class="h-2">Input</h3>
+          {
+            inputs.map((item) => (
+              <div class="step">
+                <div>
+                  <h4 class="step__title">{item.title}</h4>
+                  <p class="step__text">{item.text}</p>
+                </div>
+              </div>
+            ))
+          }
         </div>
 
-        <div class="panel">
-          <div class="panel__head">
-            <h3 class="panel__title">{PLATFORM_COPY.join.heading}</h3>
-          </div>
-          <div class="panel__body stack stack--sm">
-            <p class="body-sm">{PLATFORM_COPY.join.lede}</p>
-            <ol class="stack stack--sm body-sm" style="padding-left: var(--s-5); list-style: decimal;">
-              {PLATFORM_COPY.join.steps.map((step) => <li>{step}</li>)}
-            </ol>
-            <p class="body-sm">
-              The method statement in <a href="#method">How the numbers are produced</a> below is
-              the standard every entry is held to.
-            </p>
-          </div>
+        <div class="stack stack--lg">
+          <h3 class="h-2">Output</h3>
+          {
+            outputs.map((item) => (
+              <div class="step">
+                <div>
+                  <h4 class="step__title">
+                    <a href={item.href}>{item.title}</a>
+                  </h4>
+                  <p class="step__text">{item.text}</p>
+                  <a class="launch-link" href={item.href}>
+                    {item.link}
+                  </a>
+                </div>
+              </div>
+            ))
+          }
         </div>
       </div>
     </div>
   </section>
 
-  <section class="section workspace" id="workspace" aria-labelledby="workspace-title">
+  <section class="section" id="instruments" aria-labelledby="instruments-title">
     <div class="container">
       <div class="section__head">
-        <p class="eyebrow">Alethevis Core · Workspace</p>
-        <h2 class="h-1" id="workspace-title">Alethevis Core: the instrument bench</h2>
-        <p class="lede" style="margin-top: var(--s-4);">
-          Terrain Profile opens by default. Switch instruments without losing what has already been
-          measured — each tab holds its own state for the session. The bench renders the instrument
-          registry, so the set of tabs is not fixed in this page.
-        </p>
+        <p class="eyebrow">Instruments</p>
+        <h2 class="h-2" id="instruments-title">Pick the instrument you need</h2>
       </div>
-      <Workspace client:load />
+      <div class="grid-2">
+        {
+          TOOL_ORDER.map((id, index) => (
+            <a class="app-card" href={TOOLS[id].path} style="text-decoration: none;">
+              <div class="app-card__top">
+                <div>
+                  <h3 class="app-card__title">{TOOLS[id].name}</h3>
+                  <span class="app-card__host">{TOOLS[id].path}</span>
+                </div>
+                <span class="badge badge--live badge--plain">0{index + 1}</span>
+              </div>
+              <p class="app-card__desc">{TOOLS[id].blurb}</p>
+              <div class="app-card__foot">
+                <span class="launch-link">Open instrument</span>
+                <span class="panel__meta">Client-side</span>
+              </div>
+            </a>
+          ))
+        }
+      </div>
     </div>
   </section>
 
@@ -241,13 +280,11 @@ const features = [
     <div class="container">
       <div class="hub__head">
         <div class="section__head" style="margin-bottom: 0;">
-          <p class="eyebrow">Platform · Product registry</p>
-          <h2 class="h-1" id="ecosystem-title">Products on the Alethevis standard</h2>
+          <p class="eyebrow">More tools</p>
+          <h2 class="h-1" id="ecosystem-title">Sibling products</h2>
           <p class="lede" style="margin-top: var(--s-4); max-width: 60ch;">
-            The platform is a registry, not a fixed list. Alethevis Core runs the instruments on this
-            domain; further products run on their own subdomains as members of the same standard.
-            Every entry is one record, and the cards below are generated from it — a new product
-            adds a card, a footer link and a structured-data entry without a template change.
+            Two further instruments run on their own subdomains with their own release cadence.
+            Each card states what it takes in and what it returns.
           </p>
         </div>
       </div>
@@ -258,11 +295,12 @@ const features = [
   <section class="section" id="method" aria-labelledby="method-title">
     <div class="container">
       <div class="section__head section__head--wide">
-        <p class="eyebrow">Method statement</p>
+        <p class="eyebrow">Method</p>
         <h2 class="h-1" id="method-title">How the numbers are produced</h2>
         <p class="lede" style="margin-top: var(--s-4);">
-          Every figure is derived from a named, published formula, and every report states which
-          one produced which result. Nothing is approximated silently.
+          Every figure is derived from a named, published formula, and every report states which one
+          produced which result. Nothing is approximated silently. The full statement, the accuracy
+          evidence and the limits are on <a href="/about">the method page</a>.
         </p>
       </div>
 
@@ -359,22 +397,7 @@ const features = [
             </div>
           </div>
 
-          <div class="empty" style="align-items: flex-start; text-align: left;">
-            <p class="empty__title">Instruments in the registry</p>
-            <ul class="stack stack--sm" style="width: 100%;">
-              {
-                TOOL_ORDER.map((id, index) => (
-                  <li>
-                    <a class="launch-link" href={TOOLS[id].path}>
-                      <span class="mono faint" style="margin-right: var(--s-3);">0{index + 1}</span>
-                      {TOOLS[id].name}
-                    </a>
-                  </li>
-                ))
-              }
-            </ul>
-            <p class="panel__meta">{TOOL_ORDER.length} instrument records · grows by registry entry</p>
-          </div>
+          <a class="btn" href="/about">Method statement, accuracy and limits</a>
         </div>
       </div>
 
@@ -412,35 +435,6 @@ const features = [
               <summary class="faq__q">{item.q}</summary>
               <p class="faq__a">{item.a}</p>
             </details>
-          ))
-        }
-      </div>
-    </div>
-  </section>
-
-  <section class="section" aria-labelledby="start-title">
-    <div class="container">
-      <div class="section__head">
-        <p class="eyebrow">Start</p>
-        <h2 class="h-2" id="start-title">Pick the instrument you need</h2>
-      </div>
-      <div class="grid-2">
-        {
-          TOOL_ORDER.map((id, index) => (
-            <a class="app-card" href={TOOLS[id].path} style="text-decoration: none;">
-              <div class="app-card__top">
-                <div>
-                  <h3 class="app-card__title">{TOOLS[id].name}</h3>
-                  <span class="app-card__host">{TOOLS[id].path}</span>
-                </div>
-                <span class="badge badge--live badge--plain">0{index + 1}</span>
-              </div>
-              <p class="app-card__desc">{TOOLS[id].blurb}</p>
-              <div class="app-card__foot">
-                <span class="launch-link">Open instrument</span>
-                <span class="panel__meta">Client-side</span>
-              </div>
-            </a>
           ))
         }
       </div>

@@ -5,7 +5,7 @@ export const polygonContent: ToolPageContent = {
   eyebrow: 'Instrument 02 · Area',
   h1: 'Area from UTM eastings, local X/Y or latitude and longitude',
   lede:
-    'Paste the boundary in the coordinates you actually have — UTM eastings and northings with a zone and hemisphere, a local X/Y grid, or WGS 84 longitude and latitude in decimal or DMS — or draw it on the satellite map; Alethevis Core returns the grid, geodesic and ground surfaces, with every leg and the closure checked.',
+    'Paste the boundary in the coordinates you actually have — UTM eastings and northings with a zone and hemisphere, a local X/Y grid, or WGS 84 longitude and latitude in decimal or DMS — or draw it on the satellite map; The instrument returns the grid, geodesic and ground surfaces, with every leg and the closure checked.',
 
   intro: [
     'The map is the largest part of the tool and opens on satellite imagery. Satellite is the default because plot boundaries, fences, tracks and buildings are visible on it at zoom 17–19; Terrain and Streets sit next to it in the switcher inside the map, and the Labels control adds place and boundary names over the imagery. Map tiles are cached — at the Alethevis edge where a layer is served through it, and again in your browser by a service worker — so a second visit to the same area loads quickly. In geographic mode you click the map in ring order and the longitude and latitude are written into the vertex table; in UTM and local X/Y modes the same imagery is a spatial check you can see your ring against, not a source of coordinates.',

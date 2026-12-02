@@ -14,11 +14,11 @@ export const SITE = {
   lang: 'en',
   themeColor: '#0B1426',
   email: 'contact@alethevis.org',
-  tagline: 'Unconcealed ground truth, computed in the browser.',
+  tagline: 'Land measurement and spatial calculators in the browser.',
   description:
-    'The Alethevis platform: one method standard and a registry of client-side spatial instruments — Alethevis Core land measurement on this domain, TerraFact land suitability and MethodFlow research diagrams on their own subdomains. Every figure states its method.',
+    'Browser-based surveying calculators: parcel area from UTM, local X·Y or WGS 84 coordinates, elevation profiles and land-area conversion, with CSV, JSON and PDF reports that state their method.',
   shortDescription:
-    'A platform for client-side spatial instruments: a registry of land-measurement tools and subdomain products, under one stated method standard.',
+    'Parcel area, elevation profiles and land-unit conversion, computed in the browser.',
   founded: '2024',
   ogImage: '/og/alethevis-og.png',
   ogImageWidth: 1200,
@@ -26,10 +26,10 @@ export const SITE = {
   ogImageAlt: 'Alethevis — a brass graticule and terrain mark on dark slate',
   keywords: [
     'alethevis',
-    'alethevis platform',
-    'spatial instrument platform',
-    'browser-based land measurement platform',
-    'geospatial tool registry',
+    'land surveying calculators',
+    'geospatial calculators',
+    'browser-based survey tools',
+    'area and elevation calculators',
     'land surveying tools',
     'terrain profile generator',
     'elevation profile from coordinates',
@@ -87,7 +87,7 @@ export const TOOLS: Record<ToolId, ToolDef> = {
       'Draw a line on satellite imagery, or switch to Terrain, and get an elevation cross-section with climb, descent, gradient and slope class, in your browser.',
     h1: 'Terrain profile generator for elevation cross-sections',
     lede:
-      'Pick two points on the map, draw a route, or load a survey sheet — Alethevis Core samples the ground along your line and returns a cross-section with climb, descent, gradient and slope classification. Every figure is traceable to a station in the table.',
+      'Pick two points on the map, draw a route, or load a survey sheet — the instrument samples the ground along the line and returns a cross-section with climb, descent, gradient and slope classification. Every figure is traceable to a station in the table.',
     keywords: [
       'terrain profile generator',
       'elevation cross section tool',
@@ -113,7 +113,7 @@ export const TOOLS: Record<ToolId, ToolDef> = {
       'Draw or paste a boundary on satellite imagery: grid, geodesic and ground area from UTM, X/Y or lat/long, with closure and per-leg checks, in your browser.',
     h1: 'Parcel area from UTM, local grid or geographic coordinates',
     lede:
-      'Paste the boundary exactly as it came off the instrument — UTM eastings and northings, a local X/Y grid, or WGS 84 latitude and longitude in decimal or DMS — and Alethevis Core returns the grid, geodesic and ground areas with every leg checked.',
+      'Paste the boundary exactly as it came off the instrument — UTM eastings and northings, a local X/Y grid, or WGS 84 latitude and longitude in decimal or DMS — and the instrument returns the grid, geodesic and ground areas with every leg checked.',
     keywords: [
       'polygon area calculator',
       'UTM area calculator',
@@ -184,16 +184,16 @@ export interface EcosystemApp {
 export const ECOSYSTEM: EcosystemApp[] = [
   {
     id: 'core',
-    name: 'Alethevis Core',
+    name: 'Alethevis',
     host: 'alethevis.org',
     url: 'https://www.alethevis.org',
     status: 'CORE',
     statusLabel: 'LIVE',
     execution: 'Client-Side Execution',
     description:
-      'The instrument bench on this site: terrain profiles, polygon area from UTM, local X/Y or WGS 84 coordinates, and land-unit conversion. Deterministic geodesic maths, computed in the browser, exportable as CSV, JSON or a PDF field report.',
+      'Parcel area, elevation profiles and land-unit conversion in one workspace: draw on a map, paste UTM, local X·Y or WGS 84 coordinates, or import a CSV/XLSX table, and export CSV, JSON or a PDF field report.',
     technical:
-      'WGS 84 geodesic inverse (Karney) · hand-rolled SVG profile chart · CSV / JSON / PDF reports',
+      'Input: map drawing, coordinates or a table → Output: area, profile, unit cards, CSV/JSON/PDF',
     tags: ['Terrain profile', 'Polygon area', 'Unit converter'],
     internal: true,
     cta: 'Open workspace',
@@ -208,9 +208,9 @@ export const ECOSYSTEM: EcosystemApp[] = [
     statusLabel: 'BETA',
     execution: 'Client-Side Execution',
     description:
-      'Land suitability and environmental intelligence engine, part of the LandIQ ecosystem. Clip a parcel against browser-local Cloud-Optimized GeoTIFFs, sample the bands and score the land against a crop profile — the imagery never leaves the machine.',
+      'Land suitability and environmental intelligence, part of the LandIQ ecosystem. Clip a drawn parcel against browser-local Cloud-Optimized GeoTIFFs and score the land against a crop profile; the imagery never leaves the machine.',
     technical:
-      'COGs read in the browser · polygon clipping · no raster upload · suitability scoring',
+      'Input: a drawn parcel + browser-local COG raster → Output: per-crop suitability scores and an environmental profile',
     tags: ['Land suitability', 'COG / GeoTIFF', 'Spatial clipping'],
     internal: false,
     cta: 'Open TerraFact',
@@ -224,8 +224,9 @@ export const ECOSYSTEM: EcosystemApp[] = [
     statusLabel: 'LIVE',
     execution: 'Client-Side Execution',
     description:
-      'Research-methodology diagram architect. Compose the method flow on screen, then export a publication-grade LaTeX (TikZ) figure, an editable Word document, or Mermaid source for an appendix.',
-    technical: 'LaTeX / TikZ · Word DOCX · Mermaid · deterministic layout',
+      'Research-methodology diagrams for theses and papers. Compose the method flow, then export a publication-ready figure.',
+    technical:
+      'Input: the steps of a research methodology → Output: LaTeX (TikZ) figure, editable Word document, Mermaid source',
     tags: ['LaTeX / TikZ', 'Word export', 'Mermaid'],
     internal: false,
     cta: 'Open MethodFlow',
@@ -247,7 +248,6 @@ export interface NavItem {
  */
 export const NAV: NavItem[] = [
   { label: 'Workspace', href: '/#workspace', kind: 'primary' },
-  { label: 'Platform', href: '/#platform', kind: 'primary' },
   ...TOOL_ORDER.map((id): NavItem => ({
     label: TOOLS[id].navLabel,
     href: TOOLS[id].path,
@@ -294,6 +294,6 @@ export const ENGINE = {
 
 /** Human-readable statement of the tool contract shown in footers. */
 export const DISCLAIMER =
-  'Alethevis Core computes with published geodesic formulae for planning, verification and coursework. It is not a substitute for a licensed surveyor’s adjudicated boundary survey.';
+  'Alethevis computes with published geodesic formulae for planning, verification and coursework. It is not a substitute for a licensed surveyor’s adjudicated boundary survey.';
 
 export const COPYRIGHT_YEAR = 2026;

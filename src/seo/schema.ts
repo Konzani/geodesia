@@ -28,7 +28,7 @@ const INSTRUMENT_LIST_ID = `${SITE.url}/#instruments`;
 
 /** Organization node — authorship + contact for every page graph.
  *
- *  `hasPart` lists the platform registry: every product in ECOSYSTEM, on this
+ *  `hasPart` lists the product list: every product in ECOSYSTEM, on this
  *  domain or on its own subdomain, so the parent organisation owns the products
  *  in structured data rather than only linking to them in copy.
  */
@@ -58,7 +58,7 @@ export function organizationSchema(): JsonLd {
       'Cadastral measurement',
       'Geographic information systems',
     ],
-    /** Registry-driven: one part per ECOSYSTEM record. */
+    /** Generated: one part per ECOSYSTEM record. */
     hasPart: ECOSYSTEM.map((app) => ({
       '@type': 'WebApplication',
       '@id': `${app.url}/#application`,
@@ -84,7 +84,7 @@ export function websiteSchema(): JsonLd {
 }
 
 /**
- * One product node per ECOSYSTEM record. The internal entry (Alethevis Core) is
+ * One product node per ECOSYSTEM record. The internal entry (Alethevis) is
  * part of this WebSite; subdomain products are separate applications owned by
  * the same organisation.
  */
@@ -109,14 +109,14 @@ export function productSchema(app: EcosystemApp): JsonLd {
   };
 }
 
-/** ItemList of every product in the platform registry. */
+/** ItemList of every product in the product list. */
 export function productListSchema(): JsonLd {
   return {
     '@type': 'ItemList',
     '@id': PRODUCT_LIST_ID,
-    name: 'Alethevis platform products',
+    name: 'Tools and products',
     description:
-      'Applications in the Alethevis platform registry: instruments on the core domain and products on their own subdomains.',
+      'Browser-based land surveying and spatial calculators, plus related tools on their own subdomains.',
     numberOfItems: ECOSYSTEM.length,
     itemListOrder: 'https://schema.org/ItemListOrderAscending',
     itemListElement: ECOSYSTEM.map((app, index) => ({
@@ -131,7 +131,7 @@ export function productListSchema(): JsonLd {
 
 /**
  * The hub page as a CollectionPage: the platform (organisation) is its subject,
- * the product registry is its main entity, and the instrument registry is part
+ * the product list is its main entity, and the instrument list is part
  * of it. This is the node that tells search engines the home page is a platform
  * directory rather than a landing page for three tools.
  */
@@ -140,7 +140,7 @@ export function platformCollectionSchema(): JsonLd {
     '@type': 'CollectionPage',
     '@id': `${SITE.url}/#platform`,
     url: SITE.url,
-    name: `${SITE.name} — spatial instrument platform`,
+    name: `${SITE.name} — land surveying and spatial calculators`,
     description: SITE.description,
     isPartOf: { '@id': WEBSITE_ID },
     about: { '@id': ORG_ID },

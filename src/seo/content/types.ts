@@ -73,37 +73,3 @@ export interface AboutContent {
   lede: string;
   sections: AboutSection[];
 }
-
-/* ------------------------------------------------------------- platform */
-
-export interface PlatformGuarantee {
-  /** Name of the guarantee, e.g. "Client-side execution". */
-  title: string;
-  /** Two-sentence statement of what the guarantee requires. */
-  text: string;
-}
-
-/**
- * Copy for the platform standard. Stated once here and reused by the home and
- * about pages, so the contract an instrument or product must meet cannot drift
- * between the two.
- */
-export interface PlatformCopy {
-  eyebrow: string;
-  heading: string;
-  lede: string;
-  /** The four design guarantees, as feature cards. */
-  guarantees: PlatformGuarantee[];
-  /** One-line versions of the same guarantees, as prose bullets. */
-  standard: string[];
-  registry: {
-    heading: string;
-    paragraphs: string[];
-    note: string;
-  };
-  join: {
-    heading: string;
-    lede: string;
-    steps: string[];
-  };
-}

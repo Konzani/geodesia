@@ -157,7 +157,6 @@ export default function HubFilter({ className }: HubFilterProps) {
                   {statusLabel[status]}
                 </Badge>
               ))}
-              {app.clientSide ? <Badge tone="client">Client-Side Execution</Badge> : null}
             </div>
 
             <p className="app-card__desc">{app.description}</p>
@@ -178,9 +177,6 @@ export default function HubFilter({ className }: HubFilterProps) {
                 {app.cta}
                 {app.external ? <span className="sr-only"> (opens in a new tab)</span> : null}
               </a>
-              <span className="app-card__status-note">
-                {app.clientSide ? 'Runs in your browser' : 'Hosted app'}
-              </span>
             </div>
           </li>
         ))}
