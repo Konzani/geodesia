@@ -51,7 +51,7 @@ import {
 } from '../components/ui';
 import type { BadgeTone, DataTableColumn } from '../components/ui';
 import { MapCanvas } from './MapCanvas';
-import type { BasemapChange, MapCanvasApi, MapMarker } from './MapCanvas';
+import type { MapCanvasApi, MapMarker } from './MapCanvas';
 import { MAP_DEFAULT_VIEW } from './basemap';
 import { ProfileChart } from './ProfileChart';
 /* The elevation engine (DEM sampler + JSON fallback chain) is loaded on first
@@ -227,11 +227,26 @@ export default function TerrainTool() {
   const [warnings, setWarnings] = useState<string[]>([]);
   const [statusMessage, setStatusMessage] = useState('');
   const [mapError, setMapError] = useState<string | null>(null);
-  const [basemap, setBasemap] = useState<BasemapChange | null>(null);
   const [elevationSource, setElevationSource] = useState<string | null>(null);
   const [retryToken, setRetryToken] = useState(0);
   const [exporting, setExporting] = useState<ExportKind | null>(null);
   const [exportError, setExportError] = useState<string | null>(null);
+  /** Focus mode: the map pane is lifted over the page so it owns the screen. */
+  const [mapExpanded, setMapExpanded] = useState(false);
+
+  useEffect(() => {
+    if (!mapExpanded) return;
+    const onKeyDown = (event: globalThis.KeyboardEvent) => {
+      if (event.key === 'Escape') setMapExpanded(false);
+    };
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    window.addEventListener('keydown', onKeyDown);
+    return () => {
+      window.removeEventListener('keydown', onKeyDown);
+      document.body.style.overflow = previousOverflow;
+    };
+  }, [mapExpanded]);
 
   const fitRef = useRef<((points: ReadonlyArray<LatLon>) => void) | null>(null);
   const [mapApiReady, setMapApiReady] = useState(false);
@@ -310,48 +325,57 @@ export default function TerrainTool() {
     setPositions(pathPoints);
     setSourceLabel(mapPath.label);
 
-    void (async () => {
-      try {
-        const { fetchTerrainElevations } = await import('./elevation');
-        const result = await fetchTerrainElevations(pathPoints, {
-          signal: controller.signal,
-          onProgress: (progress) => {
-            if (!cancelled) setFetchProgress({ completed: progress.completed, total: progress.total });
-          },
-        });
-        if (cancelled) return;
+    // Debounce: adding vertices one click at a time must not fire one elevation
+    // request per click. Rapid edits collapse into a single lookup.
+    let fetchTimer = 0;
 
-        const { values, filled } = fillMissingElevations(result.elevations);
-        const samples = buildProfileFromPath(pathPoints, values);
-        const finalSample = samples[samples.length - 1];
-        const nextWarnings: string[] = [...result.warnings];
-        if (filled > 0) {
-          nextWarnings.push(
-            `${fmtNumber(filled, 0)} of ${fmtNumber(pathPoints.length, 0)} sample elevations were unavailable and have been interpolated between neighbouring stations.`,
+    const run = () => {
+      void (async () => {
+        try {
+          const { fetchTerrainElevations } = await import('./elevation');
+          const result = await fetchTerrainElevations(pathPoints, {
+            signal: controller.signal,
+            onProgress: (progress) => {
+              if (!cancelled) setFetchProgress({ completed: progress.completed, total: progress.total });
+            },
+          });
+          if (cancelled) return;
+
+          const { values, filled } = fillMissingElevations(result.elevations);
+          const samples = buildProfileFromPath(pathPoints, values);
+          const finalSample = samples[samples.length - 1];
+          const nextWarnings: string[] = [...result.warnings];
+          if (filled > 0) {
+            nextWarnings.push(
+              `${fmtNumber(filled, 0)} of ${fmtNumber(pathPoints.length, 0)} sample elevations were unavailable and have been interpolated between neighbouring stations.`,
+            );
+          }
+          if (cancelled) return;
+
+          setRawSamples(samples);
+          setWarnings(nextWarnings);
+          setPhase('ready');
+          const elevationLabel = result.label;
+          setElevationSource(elevationLabel);
+          setStatusMessage(
+            `Profile ready: ${fmtNumber(samples.length, 0)} stations over ${fmtLength(finalSample?.distance ?? 0, 'km')} · elevations via ${elevationLabel}.`,
           );
+        } catch (error) {
+          if (cancelled || isAbortError(error)) return;
+          setRawSamples(null);
+          setPhase('error');
+          setElevationSource(null);
+          setFetchError(errorMessage(error));
+          setStatusMessage('Elevation lookup failed. Uploaded data and typed coordinates are still available.');
         }
-        if (cancelled) return;
+      })();
+    };
 
-        setRawSamples(samples);
-        setWarnings(nextWarnings);
-        setPhase('ready');
-        const elevationLabel = result.label;
-        setElevationSource(elevationLabel);
-        setStatusMessage(
-          `Profile ready: ${fmtNumber(samples.length, 0)} stations over ${fmtLength(finalSample?.distance ?? 0, 'km')} · elevations via ${elevationLabel}.`,
-        );
-      } catch (error) {
-        if (cancelled || isAbortError(error)) return;
-        setRawSamples(null);
-        setPhase('error');
-        setElevationSource(null);
-        setFetchError(errorMessage(error));
-        setStatusMessage('Elevation lookup failed. Uploaded data and typed coordinates are still available.');
-      }
-    })();
+    fetchTimer = window.setTimeout(run, 220);
 
     return () => {
       cancelled = true;
+      window.clearTimeout(fetchTimer);
       controller.abort();
     };
     // `smoothingWindow` intentionally excluded: it recomputes from raw samples.
@@ -413,7 +437,11 @@ export default function TerrainTool() {
       ? (start ? 1 : 0) + (end ? 1 : 0)
       : inputMode === 'draw'
         ? drawPath.length
-        : positions.length;
+        : (uploaded?.rows ?? rawSamples?.length ?? 0);
+
+  /** Length shown in step 2: the drawn/picked line, or the uploaded profile. */
+  const shownLength =
+    inputMode === 'upload' ? (profile?.distance ?? null) : lineLength;
 
   /* --------------------------------------------------- fit view on changes */
   useEffect(() => {
@@ -434,16 +462,26 @@ export default function TerrainTool() {
           setStatusMessage('Point A set. Click the map again to set point B.');
           return;
         }
+        // A second click on the same spot produces a zero-length line; ignore it.
+        if (geodesicInverse(start, point).distance < 2) {
+          setStatusMessage('Point B is on top of point A — click further along the line.');
+          return;
+        }
         setEnd(point);
         setStatusMessage('Point B set — reading the elevations along the line.');
         return;
       }
       if (inputMode === 'draw') {
-        setDrawPath((previous) => [...previous, point]);
+        const previous = drawPath[drawPath.length - 1];
+        if (previous && geodesicInverse(previous, point).distance < 2) {
+          setStatusMessage('Point ignored — too close to the previous point.');
+          return;
+        }
+        setDrawPath((current) => [...current, point]);
         setStatusMessage(`Point ${fmtNumber(drawPath.length + 1, 0)} added.`);
       }
     },
-    [inputMode, start, end, drawPath.length],
+    [inputMode, start, end, drawPath],
   );
 
   const handleStrokeDrawn = useCallback((points: LatLon[]) => {
@@ -489,14 +527,44 @@ export default function TerrainTool() {
     if (inputMode === 'points') {
       if (end) setEnd(null);
       else setStart(null);
+      setStatusMessage('Removed the last point.');
     } else if (inputMode === 'draw') {
       setDrawPath((previous) => previous.slice(0, -1));
+      setStatusMessage('Removed the last point.');
     } else {
       setUploaded(null);
       resetResults();
+      setStatusMessage('Uploaded file removed.');
     }
     lastFitKeyRef.current = '';
-    setStatusMessage('Removed the last point.');
+  };
+
+  /** Swap the ends of the line (or reverse a drawn route). */
+  const reverseLine = () => {
+    if (inputMode === 'points') {
+      if (!start || !end) return;
+      setStart(end);
+      setEnd(start);
+      setStatusMessage('Swapped A and B; the profile now runs B → A.');
+    } else if (inputMode === 'draw') {
+      if (drawPath.length < 2) return;
+      setDrawPath((previous) => [...previous].reverse());
+      setStatusMessage('Line reversed.');
+    }
+    lastFitKeyRef.current = '';
+  };
+
+  /** Frame the active line on the map (useful after panning away from it). */
+  const fitToLine = () => {
+    const points =
+      inputMode === 'points'
+        ? [start, end].filter((point): point is LatLon => Boolean(point))
+        : inputMode === 'draw'
+          ? drawPath
+          : positions;
+    if (points.length === 0) return;
+    fitRef.current?.(points);
+    setStatusMessage('Map framed to the line.');
   };
 
   /* ------------------------------------------------------ typed coordinates */
@@ -522,11 +590,16 @@ export default function TerrainTool() {
   };
 
   /* ---------------------------------------------------------- sample count */
-  const applySampleCount = (raw: string) => {
-    setSampleInput(raw);
-    const parsed = Number.parseInt(raw, 10);
-    if (!Number.isFinite(parsed)) return;
-    setSampleCount(Math.min(SAMPLE_MAX, Math.max(SAMPLE_MIN, parsed)));
+  // The count is committed on blur/Enter rather than on every keystroke: each
+  // change refetches elevations, and typing "64" would otherwise look up 20
+  // stations and then 64.
+  const commitSampleCount = () => {
+    const parsed = Number.parseInt(sampleInput, 10);
+    const next = Number.isFinite(parsed)
+      ? Math.min(SAMPLE_MAX, Math.max(SAMPLE_MIN, parsed))
+      : sampleCount;
+    setSampleInput(String(next));
+    if (next !== sampleCount) setSampleCount(next);
   };
 
   /* ---------------------------------------------------------------- upload */
@@ -631,7 +704,7 @@ export default function TerrainTool() {
     return [
       { label: 'Source', value: sourceLabel },
       { label: 'Stations', value: profile.samples.length },
-      { label: 'Sampling', value: `${fmtNumber(sampleCount, 0)} stations` },
+      { label: 'Sampling', value: inputMode === 'upload' ? 'Uploaded table' : `${fmtNumber(sampleCount, 0)} stations` },
       { label: 'Smoothing', value: smoothing === 'off' ? 'None' : `${smoothingWindow}-sample moving average` },
       { label: 'Datum', value: 'WGS 84' },
     ];
@@ -707,6 +780,12 @@ export default function TerrainTool() {
     if (!profile) return;
     setExporting(kind);
     setExportError(null);
+    // The report states where the heights came from, so an uploaded table is
+    // never described as a live elevation-service lookup.
+    const methodStatement =
+      inputMode === 'upload'
+        ? 'Chainage and elevation read from the uploaded table; WGS 84 geodesic distances where coordinates were supplied'
+        : 'WGS 84 geodesic line sampling; elevations from the Alethevis edge / Open-Meteo chain';
     try {
       const slug = 'terrain-profile';
       if (kind === 'csv') {
@@ -739,7 +818,7 @@ export default function TerrainTool() {
             'Alethevis — Terrain Profile',
             `Source: ${sourceLabel}`,
             `Generated: ${timestamp()}`,
-            'Method: WGS 84 geodesic line sampling; elevations from the Alethevis edge / Open-Meteo chain',
+            `Method: ${methodStatement}`,
           ],
         );
       } else if (kind === 'json') {
@@ -749,7 +828,7 @@ export default function TerrainTool() {
             {
               tool: 'Terrain Profile',
               title: 'Terrain elevation profile',
-              method: 'WGS 84 geodesic line sampling; elevations from the Alethevis edge / Open-Meteo chain',
+              method: methodStatement,
               parameters: Object.fromEntries(exportParameters().map((entry) => [entry.label, entry.value])),
               notes: warnings,
             },
@@ -821,8 +900,22 @@ export default function TerrainTool() {
   const hasInput =
     inputMode === 'points' ? Boolean(start || end) : inputMode === 'draw' ? drawPath.length > 0 : Boolean(uploaded);
 
+  /** Whether a line exists that the map can be framed around. */
+  const canFit =
+    inputMode === 'points'
+      ? Boolean(start && end)
+      : inputMode === 'draw'
+        ? drawPath.length > 1
+        : positions.length > 1;
+
   const mapTitle =
-    inputMode === 'points' ? 'Pick two points' : inputMode === 'upload' ? 'Uploaded trace' : 'Draw your line';
+    inputMode === 'points'
+      ? 'Pick two points'
+      : inputMode === 'upload'
+        ? positions.length > 1
+          ? 'Uploaded trace'
+          : 'Uploaded table'
+        : 'Draw your line';
 
   const mapMeta =
     inputMode === 'points'
@@ -846,10 +939,17 @@ export default function TerrainTool() {
         Zoom in to see plots and boundaries; the profile samples elevations along the line.
       </>
     ) : inputMode === 'upload' ? (
-      <>
-        <strong>Trace from a file.</strong> The map previews the uploaded trace; the profile comes from the
-        elevation column in your table.
-      </>
+      positions.length > 1 ? (
+        <>
+          <strong>Trace from a file.</strong> The map previews the uploaded trace; the profile comes from the
+          elevation column in your table.
+        </>
+      ) : (
+        <>
+          <strong>Profile loaded from a table.</strong> This table has no coordinates, so the line cannot be
+          drawn on the map — read the profile in the chart and station table below.
+        </>
+      )
     ) : (
       <>
         <strong>{freehand ? 'Drag to trace a line.' : 'Click to place points.'}</strong> Zoom in to see
@@ -860,12 +960,12 @@ export default function TerrainTool() {
   const stepStatus = phase === 'fetching' ? 'Reading elevations…' : profile ? 'Profile ready' : 'Waiting for a line';
 
   return (
-    <div className="tool-page">
+    <div className={cx('tool-page', mapExpanded && 'tool-page--mapfocus')}>
       <p className="sr-only" aria-live="polite">
         {statusMessage}
       </p>
 
-      <div className="tool-stage">
+      <div className={cx('tool-stage', mapExpanded && 'tool-stage--mapfocus')}>
         {/* -------------------------------------------------------- controls */}
         <div className="tool-stage__side">
           <section className="step-card" aria-labelledby="terrain-step-1">
@@ -987,9 +1087,10 @@ export default function TerrainTool() {
                 <span className="unit-chip">
                   <strong>{fmtNumber(pointCount, 0)}</strong> {pointCount === 1 ? 'point' : 'points'}
                 </span>
-                {lineLength !== null ? (
+                {shownLength !== null ? (
                   <span className="unit-chip">
-                    <strong>{fmtLength(lineLength, 'km')}</strong> long
+                    <strong>{fmtLength(shownLength, 'km')}</strong>{' '}
+                    {inputMode === 'upload' ? 'of profile' : 'long'}
                   </span>
                 ) : null}
                 {phase === 'fetching' ? (
@@ -1008,7 +1109,21 @@ export default function TerrainTool() {
                   onClick={undoLast}
                   disabled={!hasInput}
                 >
-                  Undo last point
+                  {inputMode === 'upload' ? 'Remove file' : 'Undo last point'}
+                </button>
+                <button
+                  type="button"
+                  className="btn btn--sm btn--quiet"
+                  onClick={reverseLine}
+                  disabled={
+                    inputMode === 'points'
+                      ? !(start && end)
+                      : inputMode === 'draw'
+                        ? drawPath.length < 2
+                        : true
+                  }
+                >
+                  {inputMode === 'points' ? 'Swap A & B' : 'Reverse line'}
                 </button>
                 <button
                   type="button"
@@ -1040,8 +1155,14 @@ export default function TerrainTool() {
                   max={SAMPLE_MAX}
                   step={1}
                   value={sampleInput}
-                  onChange={(event) => applySampleCount(event.target.value)}
-                  onBlur={() => setSampleInput(String(sampleCount))}
+                  onChange={(event) => setSampleInput(event.target.value)}
+                  onBlur={commitSampleCount}
+                  onKeyDown={(event) => {
+                    if (event.key === 'Enter') {
+                      commitSampleCount();
+                      event.currentTarget.blur();
+                    }
+                  }}
                 />
               </Field>
               <div className="field">
@@ -1057,17 +1178,21 @@ export default function TerrainTool() {
                   className="segmented--full"
                 />
               </div>
-              <label className="check">
-                <input
-                  type="checkbox"
-                  checked={freehand}
-                  onChange={(event) => setFreehand(event.target.checked)}
-                />
-                <span>
-                  Freehand tracing
-                  <span className="check__note">Drag on the map to trace a line instead of clicking points</span>
-                </span>
-              </label>
+              {inputMode === 'draw' ? (
+                <label className="check">
+                  <input
+                    type="checkbox"
+                    checked={freehand}
+                    onChange={(event) => setFreehand(event.target.checked)}
+                  />
+                  <span>
+                    Freehand tracing
+                    <span className="check__note">
+                      Drag on the map to trace a line instead of clicking points (touch and pen work too)
+                    </span>
+                  </span>
+                </label>
+              ) : null}
               <p className="tool-hint">
                 Elevations are fetched in batches of {fmtNumber(100, 0)} from the Alethevis edge service
                 first, then Open-Meteo, and cached for this session. A failed lookup never discards your
@@ -1081,6 +1206,17 @@ export default function TerrainTool() {
               </p>
             </div>
           </details>
+
+          <div className="tool-stage__footnote">
+            <p className="tool-hint">
+              <strong>Elevation source:</strong>{' '}
+              {elevationSource ?? (inputMode === 'upload' ? 'uploaded table' : 'lookup pending')}
+            </p>
+            <p className="tool-hint">
+              Every headline figure traces to a row in the station table. Hover or tap the chart to read a
+              station; <kbd>Esc</kbd> leaves the expanded map.
+            </p>
+          </div>
         </div>
 
         {/* ------------------------------------------------------------ map */}
@@ -1091,6 +1227,24 @@ export default function TerrainTool() {
             meta={mapMeta}
             actions={
               <Toolbar label="Map actions">
+                <button
+                  type="button"
+                  className="btn btn--sm btn--quiet"
+                  onClick={fitToLine}
+                  disabled={!canFit}
+                  title="Frame the whole line in the map"
+                >
+                  Fit line
+                </button>
+                <button
+                  type="button"
+                  className="btn btn--sm btn--quiet"
+                  onClick={() => setMapExpanded((value) => !value)}
+                  aria-pressed={mapExpanded}
+                  title="Expand the map to fill the screen (Esc to exit)"
+                >
+                  {mapExpanded ? 'Exit map view' : 'Expand map'}
+                </button>
                 <button
                   type="button"
                   className="btn btn--sm btn--quiet"
@@ -1113,7 +1267,6 @@ export default function TerrainTool() {
                 onMapClick={handleMapClick}
                 onStrokeDrawn={handleStrokeDrawn}
                 onMapError={handleMapError}
-                onBasemapChange={setBasemap}
                 onReady={handleMapReady}
                 ariaLabel="Terrain profile map: click or draw the line whose profile you want"
               >
@@ -1167,7 +1320,7 @@ export default function TerrainTool() {
           }
           footer={
             <span className="panel__meta">
-              WGS 84 · {elevationSource ?? 'elevation source pending'}
+              WGS 84 · {elevationSource ?? (inputMode === 'upload' ? 'uploaded table' : 'elevation source pending')}
             </span>
           }
         >
@@ -1218,9 +1371,14 @@ export default function TerrainTool() {
               title="No profile yet"
               action={
                 inputMode === 'upload' ? null : (
-                  <button type="button" className="btn btn--sm btn--primary" onClick={() => switchInputMode('upload')}>
-                    <IconUpload size={14} /> Upload a table instead
-                  </button>
+                  <div className="btn-row">
+                    <button type="button" className="btn btn--sm btn--primary" onClick={loadExample}>
+                      <IconRoute size={14} /> Try an example
+                    </button>
+                    <button type="button" className="btn btn--sm" onClick={() => switchInputMode('upload')}>
+                      <IconUpload size={14} /> Upload a table
+                    </button>
+                  </div>
                 )
               }
             >

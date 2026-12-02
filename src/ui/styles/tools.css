@@ -1,4 +1,4 @@
-﻿/* ==========================================================================
+/* ==========================================================================
    ALETHEVIS — INSTRUMENT LAYER (tools.css)
    --------------------------------------------------------------------------
    Scoped internals for the three instruments + hub directory only. Every
@@ -741,6 +741,23 @@
 @media (max-width: 600px) {
   .panel__head {
     align-items: flex-start;
+    flex-wrap: wrap;
+    row-gap: var(--s-2);
+  }
+
+  /* Keep the map chrome clear of the Leaflet attribution bar on phones. */
+  .map-dock {
+    bottom: calc(var(--s-2) + 42px);
+  }
+
+  /* The step card already states the drawing instruction on phones; the
+     overlay only earns its space in the full-screen map view. */
+  .tool-stage:not(.tool-stage--mapfocus) .map-overlay--tl {
+    display: none;
+  }
+
+  .tool-stage--mapfocus .map-overlay--tl .map-hint {
+    max-width: 60%;
   }
 
   .panel__head > .row {
@@ -906,6 +923,40 @@
   max-width: 1560px;
 }
 
+/* The instrument section runs edge-to-edge: the map is the product, so the
+   stage should use the screen width rather than a reading column. */
+.workspace .container--tool {
+  max-width: none;
+  padding-inline: clamp(0.5rem, 0.5rem + 0.6vw, 1.25rem);
+}
+
+/* Compact tool-page hero: the instrument must be visible on the first screen,
+   so the marketing hero above it is a strip, not a landing page. The full lede
+   continues in the overview section below. */
+.hero--tool {
+  padding-block: clamp(1.25rem, 0.8rem + 1.6vw, 2rem) clamp(1rem, 0.75rem + 1.2vw, 1.5rem);
+}
+
+.hero--tool .hero__title {
+  margin-block: var(--s-3) var(--s-4);
+  font-size: var(--text-2xl);
+  line-height: 1.05;
+  max-width: 30ch;
+}
+
+.hero--tool .hero__lede {
+  font-size: var(--text-base);
+  max-width: 74ch;
+}
+
+.hero--tool .hero__actions {
+  margin-top: var(--s-5);
+}
+
+.hero--tool .hero__note {
+  margin-top: var(--s-4);
+}
+
 /* Trim the tab-panel inset so the stage can use the full frame width.
    Scoped to the workspace frame so it beats the component-layer default
    regardless of the order the island CSS is bundled in. */
@@ -924,8 +975,8 @@
 /* ------------------------------------------------------ stage grid */
 .tool-stage {
   display: grid;
-  grid-template-columns: minmax(300px, 26%) minmax(0, 1fr);
-  gap: var(--s-5);
+  grid-template-columns: minmax(260px, 22%) minmax(0, 1fr);
+  gap: var(--s-4);
   align-items: stretch;
   min-width: 0;
 }
@@ -933,17 +984,40 @@
 .tool-stage__side {
   display: flex;
   flex-direction: column;
-  gap: var(--s-4);
+  gap: var(--s-3);
   min-width: 0;
+  max-height: 100%;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
 }
 
-/* Map / plot hero cell — this wrapper owns the stage height. */
+.tool-stage__footnote {
+  margin-top: auto;
+  padding-top: var(--s-3);
+  border-top: var(--bw-1) dashed var(--line-soft);
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-2);
+}
+
+.tool-stage__footnote kbd {
+  padding: 0 0.3em;
+  border: var(--bw-1) solid var(--line);
+  border-radius: var(--r-xs);
+  font-family: var(--font-mono);
+  font-size: var(--text-2xs);
+}
+
+/* Map / plot hero cell — this wrapper owns the stage height. At 82vh the map
+   pane is the dominant element on screen (70–80% of the viewport once the
+   instrument is in view), which is the whole point of a map-first instrument. */
 .tool-stage__hero {
   display: flex;
   flex-direction: column;
   min-width: 0;
   min-height: 0;
-  height: clamp(520px, 76vh, 940px);
+  height: clamp(620px, 82vh, 1060px);
 }
 
 /* Converter-style stage: same split, natural (content) height. */
@@ -1007,6 +1081,44 @@
   min-height: 0;
   border: 0;
   border-radius: 0;
+}
+
+/* ---------------------------------------------------- full-screen map view */
+/* "Expand map" lifts the stage over the page so the map owns the whole
+   viewport; Escape or the button returns to the split view. Purely CSS — no
+   fullscreen permission prompt, so it behaves the same in every browser. */
+.tool-stage--mapfocus {
+  position: fixed;
+  inset: 0;
+  z-index: 600;
+  display: block;
+  margin: 0;
+  padding: var(--s-2);
+  background: var(--bg-workspace, var(--bg));
+  box-shadow: 0 20px 60px rgb(0 0 0 / 45%);
+}
+
+.tool-stage--mapfocus .tool-stage__side {
+  display: none;
+}
+
+.tool-stage--mapfocus .tool-stage__hero {
+  height: 100%;
+  min-height: 0;
+  max-height: none;
+}
+
+.tool-stage--mapfocus .stage-panel--map {
+  border-radius: var(--r-md);
+}
+
+.tool-stage--mapfocus .stage-panel > .panel__head {
+  flex-wrap: wrap;
+  row-gap: var(--s-2);
+}
+
+.tool-stage--mapfocus .stage-hero > .map-shell {
+  border-radius: 0 0 var(--r-md) var(--r-md);
 }
 
 /* White coordinate sheet as the hero (Polygon Local X/Y · UTM). */
@@ -1262,9 +1374,14 @@
   /* Map first on phones: the stage hero comes before the controls. */
   .tool-stage__hero {
     order: -1;
-    height: 58vh;
-    min-height: 340px;
-    max-height: 560px;
+    height: 78vh;
+    min-height: 460px;
+    max-height: 920px;
+  }
+
+  .tool-stage__side {
+    max-height: none;
+    overflow: visible;
   }
 
   .tool-stage--auto .tool-stage__hero {

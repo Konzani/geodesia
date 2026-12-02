@@ -103,12 +103,14 @@ export function fillMissingElevations(values: ReadonlyArray<number | null>): {
 } {
   const out: number[] = [];
   let filled = 0;
+  let firstKnown = -1;
+  let lastKnown = -1;
 
-  let previousKnown = -1;
   for (let i = 0; i < values.length; i += 1) {
     const value = values[i];
     if (value !== null && Number.isFinite(value)) {
-      previousKnown = i;
+      if (firstKnown === -1) firstKnown = i;
+      lastKnown = i;
       out.push(value);
     } else {
       out.push(Number.NaN);
@@ -116,24 +118,31 @@ export function fillMissingElevations(values: ReadonlyArray<number | null>): {
     }
   }
 
-  if (previousKnown === -1) {
+  if (firstKnown === -1) {
     throw new Error('No elevation samples were returned for this line.');
   }
 
-  // Fill from the first known sample outwards, then interpolate interior gaps.
-  for (let i = 0; i < previousKnown; i += 1) out[i] = out[previousKnown];
-  for (let i = 0; i < out.length; i += 1) {
-    if (Number.isFinite(out[i])) continue;
-    let next = i + 1;
-    while (next < out.length && !Number.isFinite(out[next])) next += 1;
-    const left = i - 1 >= 0 ? out[i - 1] : out[previousKnown];
-    const right = next < out.length ? out[next] : out[previousKnown];
-    const span = next - (i - 1);
-    const step = (right - left) / (span === 0 ? 1 : span);
-    for (let j = i; j < Math.min(next, out.length); j += 1) {
-      out[j] = left + step * (j - (i - 1));
+  // A known sample is never overwritten. Gaps before the first sample and after
+  // the last are held flat to the nearest known height; interior gaps are
+  // interpolated between their two known neighbours.
+  for (let i = 0; i < firstKnown; i += 1) out[i] = out[firstKnown];
+  for (let i = lastKnown + 1; i < out.length; i += 1) out[i] = out[lastKnown];
+
+  let index = firstKnown + 1;
+  while (index < lastKnown) {
+    if (Number.isFinite(out[index])) {
+      index += 1;
+      continue;
     }
-    i = next;
+    let next = index;
+    while (next < lastKnown && !Number.isFinite(out[next])) next += 1;
+    const left = out[index - 1];
+    const right = out[next];
+    const span = next - (index - 1);
+    for (let j = index; j < next; j += 1) {
+      out[j] = left + ((right - left) * (j - (index - 1))) / span;
+    }
+    index = next + 1;
   }
 
   return { values: out, filled };

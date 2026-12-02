@@ -22,6 +22,10 @@ interface Props {
 const { content, toolId, path } = Astro.props;
 const tool = TOOLS[toolId];
 
+/** The hero is a strip on an instrument page: first sentence only, so the
+ *  instrument itself stays above the fold. The full lede follows in Overview. */
+const heroLede = content.lede.match(/^[^.!?]+[.!?]/)?.[0] ?? content.lede;
+
 const schemas = [
   organizationSchema(),
   websiteSchema(),
@@ -45,12 +49,12 @@ const schemas = [
   schemas={schemas}
   ogType="article"
 >
-  <section class="section section--flush hero container">
+  <section class="section section--flush hero hero--tool container">
     <div class="hero__grid" style="grid-template-columns: minmax(0, 1fr);">
-      <div style="max-width: 78ch;">
+      <div style="max-width: 88ch;">
         <p class="eyebrow">{content.eyebrow}</p>
-        <h1 class="hero__title" style="font-size: var(--text-3xl); max-width: 26ch;">{content.h1}</h1>
-        <p class="hero__lede" style="max-width: 68ch;">{content.lede}</p>
+        <h1 class="hero__title" style="max-width: 34ch;">{content.h1}</h1>
+        <p class="hero__lede" style="max-width: 74ch;">{heroLede}</p>
         <div class="hero__actions">
           <a class="btn btn--primary" href="#workspace">
             Open the instrument

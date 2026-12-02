@@ -257,6 +257,7 @@ export function MapCanvas({
     let map: LeafletMap | null = null;
     let themeObserver: MutationObserver | null = null;
     let resizeCleanup: (() => void) | null = null;
+    let cancelPendingFit: (() => void) | null = null;
     let providerCleanup: (() => void) | null = null;
     let labelLayer: LeafletTileLayer | null = null;
     let activeLayerId: BasemapLayerId = layerId;
@@ -335,10 +336,15 @@ export function MapCanvas({
           cancelAnimationFrame(fitFrame);
           map.invalidateSize();
           fitFrame = requestAnimationFrame(() => {
-            map?.invalidateSize();
+            // The map may have been torn down (tab switch, remount) between the
+            // fit request and this frame; resizing a removed Leaflet map throws
+            // inside its own event chain.
+            if (!map || mapRef.current !== map) return;
+            map.invalidateSize();
             performFit();
           });
         };
+        cancelPendingFit = () => cancelAnimationFrame(fitFrame);
 
         /* ------------------------------------------------------ label layer */
         const applyLabels = (show: boolean) => {
@@ -417,7 +423,11 @@ export function MapCanvas({
             if (switched || disposed) return;
             switched = true;
             clearTimer();
-            tileLayer.off();
+            // Detach only our own listeners. `tileLayer.off()` with no argument
+            // also removes Leaflet's internal `remove` listener, which is the
+            // one that unsubscribes the layer from map zoom events — leaving a
+            // removed GridLayer subscribed throws inside the next zoom.
+            tileLayer.off('tileload tileerror');
             tileLayer.remove();
             providerIndex = nextIndex;
             const next = chain[providerIndex];
@@ -487,7 +497,8 @@ export function MapCanvas({
           providerCleanup = () => {
             switched = true;
             clearTimer();
-            tileLayer.off();
+            // See `switchTo`: never `off()` without a type here.
+            tileLayer.off('tileload tileerror');
             tileLayer.remove();
           };
         };
@@ -505,8 +516,9 @@ export function MapCanvas({
         };
         applyLayerRef.current = switchLayer;
 
-        mountProvider();
-        applyLabels(showLabels);
+        // The layer/labels effect below applies the initial basemap once
+        // `mapReady` flips, so the map is mounted exactly once (a second mount
+        // here would duplicate the first tile requests and the provider state).
 
         // Keep the map sized when it starts hidden in a tab panel or reflows.
         let resizeFrame = 0;
@@ -554,6 +566,8 @@ export function MapCanvas({
       applyLayerRef.current = null;
       themeObserver?.disconnect();
       resizeCleanup?.();
+      cancelPendingFit?.();
+      cancelPendingFit = null;
       providerCleanup?.();
       providerCleanup = null;
       labelLayer?.remove();
@@ -582,25 +596,32 @@ export function MapCanvas({
   useEffect(() => {
     const map = mapRef.current;
     const L = leafletRef.current;
-    if (!map || !L || !mapReady) return;
+    const container = containerRef.current;
+    if (!map || !L || !mapReady || !container) return;
 
     const isFreehand = mode === 'draw' && freehand;
+    // In the point-picking modes a double click would add two points *and* zoom
+    // the map under the reader's cursor; zoom stays available on the wheel,
+    // the +/- control and the keyboard, so it is only bound to double click in
+    // the read-only view.
+    if (mode === 'view') map.doubleClickZoom.enable();
+    else map.doubleClickZoom.disable();
+
     if (isFreehand) map.dragging.disable();
     else map.dragging.enable();
 
     let strokeActive = false;
-    let suppressNextClick = false;
+    /** Time-window click suppression: a pointer stroke also fires a click. */
+    let suppressClickUntil = 0;
     let strokeMoved = false;
     let stroke: import('leaflet').Polyline | null = null;
     let strokePoints: LatLon[] = [];
     let lastContainerPoint: import('leaflet').Point | null = null;
+    let activePointerId: number | null = null;
 
     const onClick = (event: import('leaflet').LeafletMouseEvent) => {
       if (mode === 'view') return;
-      if (suppressNextClick) {
-        suppressNextClick = false;
-        return;
-      }
+      if (performance.now() < suppressClickUntil) return;
       latest.current.onMapClick?.({ lat: event.latlng.lat, lon: event.latlng.lng });
     };
     map.on('click', onClick);
@@ -608,23 +629,38 @@ export function MapCanvas({
     const finishStroke = () => {
       if (!strokeActive) return;
       strokeActive = false;
+      activePointerId = null;
       stroke?.remove();
       stroke = null;
       const drawn = strokePoints;
       strokePoints = [];
       lastContainerPoint = null;
-      if (strokeMoved) suppressNextClick = true;
+      if (strokeMoved) suppressClickUntil = performance.now() + 400;
       strokeMoved = false;
       if (drawn.length >= 2) latest.current.onStrokeDrawn?.(decimatePath(drawn, 600));
     };
 
-    const onDown = (event: import('leaflet').LeafletMouseEvent) => {
-      if (!isFreehand || event.originalEvent.button !== 0) return;
+    const pointFromPointer = (event: PointerEvent): LatLon => {
+      const latlng = map.mouseEventToLatLng(event);
+      return { lat: latlng.lat, lon: latlng.lng };
+    };
+
+    const onPointerDown = (event: PointerEvent) => {
+      // Left mouse button, or any touch/pen contact.
+      if (event.pointerType === 'mouse' && event.button !== 0) return;
+      if (strokeActive) return;
+      const point = pointFromPointer(event);
       strokeActive = true;
+      activePointerId = event.pointerId;
       strokeMoved = false;
-      strokePoints = [{ lat: event.latlng.lat, lon: event.latlng.lng }];
-      lastContainerPoint = event.containerPoint;
-      stroke = L.polyline([[event.latlng.lat, event.latlng.lng]], {
+      strokePoints = [point];
+      lastContainerPoint = map.latLngToContainerPoint([point.lat, point.lon]);
+      try {
+        container.setPointerCapture(event.pointerId);
+      } catch {
+        /* pointer capture is best-effort; document-level mouseup still ends the stroke */
+      }
+      stroke = L.polyline([[point.lat, point.lon]], {
         color: tokenColor('--accent'),
         weight: 2,
         opacity: 0.95,
@@ -632,35 +668,40 @@ export function MapCanvas({
       }).addTo(map);
     };
 
-    const onMove = (event: import('leaflet').LeafletMouseEvent) => {
+    const onPointerMove = (event: PointerEvent) => {
       if (!strokeActive) return;
-      const point = event.containerPoint;
-      if (lastContainerPoint && point.distanceTo(lastContainerPoint) < 3) return;
+      const point = pointFromPointer(event);
+      const containerPoint = map.latLngToContainerPoint([point.lat, point.lon]);
+      if (lastContainerPoint && containerPoint.distanceTo(lastContainerPoint) < 3) return;
       strokeMoved = true;
-      lastContainerPoint = point;
-      strokePoints.push({ lat: event.latlng.lat, lon: event.latlng.lng });
+      lastContainerPoint = containerPoint;
+      strokePoints.push(point);
       stroke?.setLatLngs(strokePoints.map((sample) => [sample.lat, sample.lon] as [number, number]));
     };
 
-    const onDocumentMouseUp = () => finishStroke();
+    const onPointerUp = (event: PointerEvent) => {
+      if (activePointerId !== null && event.pointerId !== activePointerId) return;
+      finishStroke();
+    };
 
     if (isFreehand) {
-      map.on('mousedown', onDown);
-      map.on('mousemove', onMove);
-      map.on('mouseup', finishStroke);
-      document.addEventListener('mouseup', onDocumentMouseUp);
+      container.addEventListener('pointerdown', onPointerDown);
+      container.addEventListener('pointermove', onPointerMove);
+      container.addEventListener('pointerup', onPointerUp);
+      container.addEventListener('pointercancel', onPointerUp);
     }
 
     return () => {
       map.off('click', onClick);
       if (isFreehand) {
-        map.off('mousedown', onDown);
-        map.off('mousemove', onMove);
-        map.off('mouseup', finishStroke);
-        document.removeEventListener('mouseup', onDocumentMouseUp);
+        container.removeEventListener('pointerdown', onPointerDown);
+        container.removeEventListener('pointermove', onPointerMove);
+        container.removeEventListener('pointerup', onPointerUp);
+        container.removeEventListener('pointercancel', onPointerUp);
       }
       finishStroke();
       map.dragging.enable();
+      map.doubleClickZoom.enable();
     };
   }, [mapReady, mode, freehand]);
 

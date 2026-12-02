@@ -113,11 +113,22 @@ the browser tab from the numbers you enter.
 
 ### Instruments
 
+The instrument workspace is **map-first on a desktop screen**: the map pane holds roughly
+70–80% of the viewport once the instrument is in view (the step controls sit in a narrow
+column beside it), opens on satellite imagery, and has an **Expand map** view (button, or
+Escape to leave) that gives the map the whole screen. Elevation lookups are debounced so a
+click-by-click trace does not fire one request per vertex; failed lookups keep the line and
+the input.
+
 1. **Terrain Profile** — *default view.* Elevation cross-sections from two map clicks, a
-   drawn route, or an uploaded `CSV / TXT / XLSX` sheet. Returns distance, climb, descent,
-   net change, min/max/mean elevation, per-station gradient, maximum gradient with the
-   station it occurs at, and a slope classification — plus an interactive SVG profile,
-   a station table and CSV/JSON/PDF export.
+   drawn route, a freehand trace (mouse, touch or pen), or an uploaded `CSV / TXT / XLSX`
+   sheet. Returns distance, climb, descent, net change, min/max/mean elevation, per-station
+   gradient, maximum gradient with the station it occurs at, and a slope classification —
+   plus an interactive SVG profile, a station table and CSV/JSON/PDF export. A/B can be
+   swapped (or a drawn line reversed) to read the profile in the opposite direction, and
+   **Fit line** frames the whole line again after panning. A line that the 90 m elevation
+   grid reports as flat is re-sampled from the finer terrarium tile DEM before being called
+   flat.
 2. **Polygon Area & Coordinate Engine** — accepts the three coordinate systems a surveyor
    actually receives: local Cartesian `X, Y` (metres), **UTM eastings/northings** (zone 1–60,
    hemisphere-aware), and WGS 84 `lon, lat` in decimal or DMS (auto-projected to its UTM zone
@@ -247,8 +258,9 @@ npm install
 npm run dev            # http://localhost:4321
 npm run build          # static site → dist/
 npm run preview        # serve the built output
-npm test               # vitest — 9 suites: geodesy, UTM/Krüger, polygon surfaces, terrain,
-                       #   units, parsers, exports (PDF/CSV/JSON) and the basemap chain
+npm test               # vitest — 11 suites: geodesy, UTM/Krüger, polygon surfaces, terrain,
+                       #   units, parsers, exports (PDF/CSV/JSON), the basemap chain,
+                       #   the DEM sampler and the elevation-gap filler
 npm run qa:accuracy    # independent UTM/area/CSF accuracy verification (45 assertions)
 npm run qa             # static audit of dist/ — SEO, JSON-LD, platform registry consistency,
                        #   links, CSP, service worker, bundle (37 checks)
