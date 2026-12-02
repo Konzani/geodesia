@@ -285,7 +285,9 @@
 }
 
 .hero__copy {
-  max-width: 40ch;
+  /* Wide enough for the two-line headline at its 64 px desktop size; the grid
+     column still caps it on narrower screens. */
+  max-width: min(100%, 34rem);
 }
 
 .hero__title {
