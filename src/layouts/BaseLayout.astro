@@ -11,6 +11,7 @@ import '../ui/styles/components.css';
 
 import SiteHeader from '../ui/components/SiteHeader.astro';
 import SiteFooter from '../ui/components/SiteFooter.astro';
+import { ANALYTICS } from '../seo/site';
 import { SITE } from '../seo/site';
 import { graph, type JsonLd } from '../seo/schema';
 
@@ -151,6 +152,17 @@ const schemaDoc = schemas.length > 0 ? graph(...schemas) : null;
       </main>
       <SiteFooter />
     </div>
+
+    <!-- Privacy-preserving analytics: Cloudflare Web Analytics, cookieless,
+         no personal data, no cross-site identifier (see ANALYTICS in src/seo/site.ts). -->
+    {import.meta.env.PROD && ANALYTICS.siteToken ? (
+      <script
+        is:inline
+        type="module"
+        src={ANALYTICS.beaconUrl}
+        data-cf-beacon={JSON.stringify({ token: ANALYTICS.siteToken })}
+      ></script>
+    ) : null}
 
     <!-- Service worker: local map-tile + asset cache (see public/sw.js).
          Registered on https only, after load, so it never competes with LCP. -->

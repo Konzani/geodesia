@@ -51,7 +51,7 @@ const faqs = [
   },
   {
     q: 'Where does my data go?',
-    a: 'Coordinates, uploaded files and results stay in the browser tab: there is no upload endpoint and no tracking script. Two lookups leave the device by design — map tiles from the basemap providers, and elevation samples from the DEM and elevation service. Everything else, including all arithmetic, is local. Once a page has loaded, computation continues to work offline; only new map areas and new elevation samples need a connection.',
+    a: 'Coordinates, uploaded files and results stay in the browser tab: there is no upload endpoint. The only analytics is a cookieless page counter — it records aggregate views, referrer, country and page-speed metrics, sets no cookie, stores no identifier, and never receives coordinates, file contents or results. Two lookups leave the device by design: map tiles from the basemap providers, and elevation samples from the DEM and elevation service. Everything else, including all arithmetic, is local. Once a page has loaded, computation continues to work offline; only new map areas and new elevation samples need a connection.',
   },
   {
     q: 'Is this a legally usable boundary survey?',

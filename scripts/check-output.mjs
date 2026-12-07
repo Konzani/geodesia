@@ -37,6 +37,15 @@ const MAX_DESCRIPTION = 165;
  *  actually downloads). Raw size is reported alongside for context. */
 const JS_BUDGET_BYTES = 120 * 1024;
 
+/**
+ * Scripts the site is allowed to load from another origin. The only entry is the
+ * cookieless Cloudflare Web Analytics beacon: it is deliberately not self-hosted
+ * (the product is served and updated by Cloudflare), it carries no personal data,
+ * and `analytics:beacon` pins its host and token.
+ */
+const APPROVED_EXTERNAL_SCRIPT_HOSTS = new Set(['static.cloudflareinsights.com']);
+
+
 const USAGE = `Alethevis static output audit
 
 Usage: node scripts/check-output.mjs [options]
@@ -1250,6 +1259,7 @@ function libCheckExternalAsset(value, kind, pageFile, failures) {
   if (!/^https?:\/\//i.test(value)) return;
   const parsed = safeUrl(value);
   if (parsed && parsed.host !== SITE_HOST) {
+    if (kind === 'script src' && APPROVED_EXTERNAL_SCRIPT_HOSTS.has(parsed.host)) return;
     failures.push({
       file: pageFile,
       message: `Third-party CDN ${kind}: ${value}`,
@@ -1945,6 +1955,89 @@ runCheck('content:basemap-claims', () => {
     }
   }
   return { detail: `${pages.length} page(s) scanned for single-basemap claims`, failures };
+});
+
+/**
+ * Analytics gate: exactly one cookieless Cloudflare Web Analytics beacon per
+ * page, and no other analytics vendor anywhere. The beacon token is the public
+ * site token from `ANALYTICS.siteToken`; it names the destination, not a visitor.
+ */
+runCheck('analytics:beacon', () => {
+  const failures = [];
+  const directives = readCspDirectives();
+  const scriptSrc = directives?.get('script-src') ?? [];
+  const connectSrc = directives?.get('connect-src') ?? [];
+
+  const vendorPatterns = [
+    [/googletagmanager\.com|gtag\(/i, 'Google Tag Manager / gtag'],
+    [/google-analytics\.com|analytics\.js/i, 'Google Analytics'],
+    [/plausible\.io/i, 'Plausible'],
+    [/umami\.(?:is|js)|umami\.js/i, 'Umami'],
+    [/matomo|piwik/i, 'Matomo'],
+    [/posthog/i, 'PostHog'],
+    [/segment\.(?:io|com)/i, 'Segment'],
+    [/mixpanel/i, 'Mixpanel'],
+  ];
+
+  const htmlFiles = relFiles.filter((relPath) => relPath.endsWith('.html'));
+  for (const relPath of htmlFiles) {
+    const text = readText(join(DIST, relPath));
+    for (const [pattern, name] of vendorPatterns) {
+      if (pattern.test(text)) {
+        failures.push({
+          file: relPath,
+          message: `Unapproved analytics vendor present: ${name}.`,
+          fix: 'Only the cookieless Cloudflare beacon is allowed; remove other vendors.',
+        });
+      }
+    }
+    const beacons = [...text.matchAll(/data-cf-beacon=(['"])(.*?)\1/g)];
+    if (beacons.length !== 1) {
+      failures.push({
+        file: relPath,
+        message: `Expected exactly one Cloudflare Web Analytics beacon, found ${beacons.length}.`,
+        fix: 'Render the ANALYTICS beacon once in src/layouts/BaseLayout.astro.',
+      });
+      continue;
+    }
+    // Astro serialises the JSON attribute with HTML entities (&quot;), so decode
+    // before reading the token out of it.
+    const payload = beacons[0][2].replace(/&quot;/g, '"').replace(/&#39;/g, "'");
+    if (!/"token"\s*:\s*"[0-9a-f]{32}"/i.test(payload)) {
+      failures.push({
+        file: relPath,
+        message: 'Beacon payload has no 32-hex site token.',
+        fix: 'Use ANALYTICS.siteToken from src/seo/site.ts.',
+      });
+    }
+    if (!text.includes('static.cloudflareinsights.com/beacon.min.js')) {
+      failures.push({
+        file: relPath,
+        message: 'Beacon script URL is not the Cloudflare Web Analytics endpoint.',
+        fix: 'Point ANALYTICS.beaconUrl at https://static.cloudflareinsights.com/beacon.min.js.',
+      });
+    }
+  }
+
+  if (!scriptSrc.some((value) => value.includes('static.cloudflareinsights.com'))) {
+    failures.push({
+      file: 'vercel.json',
+      message: 'CSP script-src does not allow static.cloudflareinsights.com.',
+      fix: 'Add https://static.cloudflareinsights.com to script-src.',
+    });
+  }
+  if (!connectSrc.some((value) => value.includes('cloudflareinsights.com'))) {
+    failures.push({
+      file: 'vercel.json',
+      message: 'CSP connect-src does not allow cloudflareinsights.com.',
+      fix: 'Add https://cloudflareinsights.com to connect-src.',
+    });
+  }
+
+  return {
+    detail: `${htmlFiles.length} html page(s) · one cookieless beacon each · CSP script-src + connect-src allow the beacon host`,
+    failures,
+  };
 });
 
 /* ------------------------------------------------------------------------- */

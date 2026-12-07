@@ -297,3 +297,25 @@ export const DISCLAIMER =
   'Alethevis computes with published geodesic formulae for planning, verification and coursework. It is not a substitute for a licensed surveyor’s adjudicated boundary survey.';
 
 export const COPYRIGHT_YEAR = 2026;
+
+/* -------------------------------------------------------------- analytics */
+
+/**
+ * Privacy-preserving analytics.
+ *
+ * Cloudflare Web Analytics is cookieless: it counts aggregate page views with
+ * referrer, country and Core Web Vitals, derives no cross-site identifier,
+ * writes nothing to the browser, and never receives page inputs — so there is
+ * no consent banner and no personal data to export. The token is the public
+ * beacon token of the Web Analytics site for alethevis.org; it identifies the
+ * destination, not the visitor.
+ *
+ * To disable analytics completely, empty `siteToken` and rebuild: the beacon
+ * script is only rendered when the token is present.
+ */
+export const ANALYTICS = {
+  provider: 'cloudflare',
+  /** Public beacon token from Cloudflare Web Analytics — safe to ship. */
+  siteToken: '0518e6b78c6840c7b46297355f89e6f4',
+  beaconUrl: 'https://static.cloudflareinsights.com/beacon.min.js',
+} as const;

@@ -70,6 +70,24 @@ Renaming the worker means updating four places: the constant in `src/ui/tools/ba
 CSP in `vercel.json`, the tile allow-list in `public/sw.js`, and the QA allow-list in
 `scripts/check-output.mjs`.
 
+## Analytics
+
+The site uses **Cloudflare Web Analytics**, chosen because it is cookieless: it counts aggregate page
+views with path, referrer, country and Core Web Vitals, derives no cross-site identifier, writes
+nothing to the browser, and never receives page inputs — so there is no consent banner and no personal
+data to export. Coordinates, uploaded files and computed results are never sent to it.
+
+- Configured in `src/seo/site.ts` as `ANALYTICS` (provider, public site token, beacon URL). The token
+  identifies the destination site, not a visitor, and is safe to ship.
+- The beacon is rendered once in `src/layouts/BaseLayout.astro`, production builds only
+  (`import.meta.env.PROD`), so local dev traffic is not counted.
+- CSP in `vercel.json` allows `https://static.cloudflareinsights.com` (script-src) and
+  `https://cloudflareinsights.com` (connect-src) — nothing else analytics-related is permitted.
+- **Disable:** empty `ANALYTICS.siteToken` and rebuild; the script is only emitted when the token is
+  present. The `analytics:beacon` QA gate then fails until the check is relaxed, which is the intended
+  behaviour (a deliberate switch, not silent drift).
+- The dashboard lives in the Cloudflare account under **Web Analytics → alethevis.org**.
+
 ## The platform registry: adding an instrument or a product
 
 Two registries in `src/seo/site.ts` are the single source of truth for the site. The header
